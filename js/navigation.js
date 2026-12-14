@@ -1,0 +1,101 @@
+/*
+ * Python Trace — Client-Side Navigation & Hash Routing (Part 1)
+ */
+
+(function (global) {
+  'use strict';
+
+  const VIEW_IDS = {
+    home: 'view-home',
+    topic: 'view-topic',
+    exercises: 'view-exercises',
+    exercise: 'view-exercise'
+  };
+
+  function parseRoute(hash) {
+    const clean = (hash || '').replace(/^#/, '').trim();
+    if (!clean || clean === 'home') {
+      return { view: 'home' };
+    }
+    if (clean === 'loops' || clean === 'strings' || clean === 'lists') {
+      return { view: 'topic', topicSlug: clean };
+    }
+    if (clean === 'exercises') {
+      return { view: 'exercises' };
+    }
+    if (clean.indexOf('exercise/') === 0) {
+      const id = decodeURIComponent(clean.slice('exercise/'.length));
+      return { view: 'exercise', exerciseId: id };
+    }
+    return { view: 'home' };
+  }
+
+  function setActiveNav(route) {
+    const activeKey = route.view === 'topic' ? route.topicSlug : route.view === 'exercise' ? 'exercises' : route.view;
+    document.querySelectorAll('.nav-link').forEach(function (link) {
+      const key = link.getAttribute('data-nav');
+      if (key === activeKey) {
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  function showView(viewKey) {
+    Object.keys(VIEW_IDS).forEach(function (key) {
+      const el = document.getElementById(VIEW_IDS[key]);
+      if (!el) return;
+      if (key === viewKey) {
+        el.removeAttribute('hidden');
+        el.classList.add('is-active');
+      } else {
+        el.setAttribute('hidden', '');
+        el.classList.remove('is-active');
+      }
+    });
+  }
+
+  function initNavigation(onRouteChange) {
+    const navToggle = document.getElementById('nav-toggle');
+    const primaryNav = document.getElementById('primary-nav');
+
+    function closeMobileNav() {
+      if (primaryNav && navToggle) {
+        primaryNav.classList.remove('is-open');
+        navToggle.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    if (navToggle && primaryNav) {
+      navToggle.addEventListener('click', function () {
+        const isOpen = primaryNav.classList.toggle('is-open');
+        navToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+    }
+
+    document.addEventListener('click', function (event) {
+      const link = event.target.closest('[data-nav]');
+      if (!link) return;
+      closeMobileNav();
+    });
+
+    function handleHashChange() {
+      const route = parseRoute(global.location.hash);
+      showView(route.view);
+      setActiveNav(route);
+      if (typeof onRouteChange === 'function') {
+        onRouteChange(route);
+      }
+      global.scrollTo(0, 0);
+    }
+
+    global.addEventListener('hashchange', handleHashChange);
+    handleHashChange();
+  }
+
+  global.PythonTrace = global.PythonTrace || {};
+  global.PythonTrace.Navigation = {
+    init: initNavigation
+  };
+})(window);

@@ -1,0 +1,648 @@
+/*
+ * Python Trace — Interactive Exercise Lab & UI Rendering
+ * Uses window.PythonTrace.Data for verified traces and window.PythonTrace.Evaluator for evaluation.
+ * Answers, feedback, and full execution traces remain hidden until submission.
+ */
+
+(function (global) {
+  'use strict';
+
+  const PT = global.PythonTrace || {};
+  const Data = PT.Data;
+  const Evaluator = PT.Evaluator;
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function difficultyClass(difficulty) {
+    const key = String(difficulty || '').toLowerCase();
+    if (key === 'easy') return 'badge-easy';
+    if (key === 'medium') return 'badge-medium';
+    return 'badge-challenging';
+  }
+
+  function formatPythonValue(val) {
+    if (typeof val === 'string') {
+      return '"' + val + '"';
+    }
+    if (Array.isArray(val)) {
+      return '[' + val.map(formatPythonValue).join(', ') + ']';
+    }
+    return String(val);
+  }
+
+  const PY_KEYWORDS = new Set([
+    'for', 'in', 'while', 'if', 'else', 'elif', 'and', 'or', 'not', 'True', 'False', 'None', 'pass'
+  ]);
+  const PY_FUNCS = new Set(['range', 'len', 'append', 'isdigit', 'print']);
+  const TOKEN_REGEX = /(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_][A-Za-z0-9_]*)\b|(\+=|-=|==|!=|>=|<=|[=+\-%><])/g;
+
+  function highlightPythonLine(line) {
+    let out = '';
+    let lastIdx = 0;
+    const text = String(line || '');
+    TOKEN_REGEX.lastIndex = 0;
+    let match;
+
+    while ((match = TOKEN_REGEX.exec(text)) !== null) {
+      if (match.index > lastIdx) {
+        out += escapeHtml(text.slice(lastIdx, match.index));
+      }
+      const token = match[0];
+      if (match[1]) {
+        out += '<span class="tok-comment">' + escapeHtml(token) + '</span>';
+      } else if (match[2]) {
+        out += '<span class="tok-string">' + escapeHtml(token) + '</span>';
+      } else if (match[3]) {
+        out += '<span class="tok-number">' + escapeHtml(token) + '</span>';
+      } else if (match[4]) {
+        if (PY_KEYWORDS.has(token)) {
+          out += '<span class="tok-keyword">' + escapeHtml(token) + '</span>';
+        } else if (PY_FUNCS.has(token)) {
+          out += '<span class="tok-func">' + escapeHtml(token) + '</span>';
+        } else {
+          out += '<span class="tok-var">' + escapeHtml(token) + '</span>';
+        }
+      } else if (match[5]) {
+        out += '<span class="tok-op">' + escapeHtml(token) + '</span>';
+      }
+      lastIdx = TOKEN_REGEX.lastIndex;
+    }
+    if (lastIdx < text.length) {
+      out += escapeHtml(text.slice(lastIdx));
+    }
+    return out;
+  }
+
+  function renderCodeBlock(code, label, highlightedLine, errorLine) {
+    const lines = String(code || '').split('\n');
+    const linesHtml = lines
+      .map(function (line, index) {
+        const lineNum = index + 1;
+        let lineClass = 'code-line';
+        let gutterMarker = String(lineNum);
+        if (errorLine && lineNum === errorLine) {
+          lineClass += ' is-error-line';
+          gutterMarker = '! ' + lineNum;
+        } else if (highlightedLine && lineNum === highlightedLine) {
+          lineClass += ' is-active-line';
+          gutterMarker = '\u25B6 ' + lineNum;
+        }
+        return (
+          '<div class="' + lineClass + '" data-line="' + lineNum + '">' +
+          '<span class="line-num" aria-hidden="true">' + gutterMarker + '</span>' +
+          '<span class="line-text">' + highlightPythonLine(line) + '</span>' +
+          '</div>'
+        );
+      })
+      .join('');
+
+    return (
+      '<div class="code-block">' +
+      '<div class="code-header">' +
+      '<span>' + escapeHtml(label || 'python') + '</span>' +
+      '<button type="button" class="code-copy-btn" data-copy-code aria-label="Copy Python code">Copy</button>' +
+      '</div>' +
+      '<pre class="code-pre"><code>' + linesHtml + '</code></pre>' +
+      '</div>'
+    );
+  }
+
+  function bindCopyButtons(container, rawCode) {
+    container.querySelectorAll('[data-copy-code]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (!navigator.clipboard) {
+          btn.textContent = 'Unavailable';
+          return;
+        }
+        navigator.clipboard.writeText(rawCode).then(
+          function () {
+            btn.textContent = 'Copied';
+            setTimeout(function () {
+              btn.textContent = 'Copy';
+            }, 1500);
+          },
+          function () {
+            btn.textContent = 'Copy failed';
+          }
+        );
+      });
+    });
+  }
+
+  function renderStepChanges(step, trackedVariables) {
+    const changes = Evaluator.getStepChanges(step, trackedVariables);
+    if (!changes.length) {
+      return '<p class="step-changes">Changes: <span class="muted-dash">No variable changes</span></p>';
+    }
+    const items = changes
+      .map(function (ch) {
+        if (ch.kind === 'init') {
+          return (
+            '<span class="change-pill">' +
+            '<code>' + escapeHtml(ch.variable) + '</code> = <code>' + escapeHtml(formatPythonValue(ch.to)) + '</code>' +
+            '</span>'
+          );
+        }
+        return (
+          '<span class="change-pill">' +
+          '<code>' + escapeHtml(ch.variable) + '</code>: ' +
+          '<code>' + escapeHtml(formatPythonValue(ch.from)) + '</code> &rarr; ' +
+          '<code>' + escapeHtml(formatPythonValue(ch.to)) + '</code>' +
+          '</span>'
+        );
+      })
+      .join(' ');
+    return '<p class="step-changes">Changes: ' + items + '</p>';
+  }
+
+  /**
+   * Mounts a complete interactive prediction & trace-review lab into `container`.
+   */
+  function mountInteractiveLab(container, ex, options) {
+    if (!container) return;
+    if (!ex || !ex.predictionTask || !Array.isArray(ex.trace) || !Evaluator) {
+      container.innerHTML =
+        '<div class="panel-card"><p class="section-desc">Unable to load this exercise. <a href="#exercises" data-nav="exercises">Return to all exercises</a>.</p></div>';
+      return;
+    }
+
+    const opts = options || {};
+    const pt = ex.predictionTask;
+
+    const state = {
+      submitted: false,
+      userInputs: pt.checkpoints.map(function () { return ''; }),
+      evaluation: null,
+      activeTraceIdx: 0
+    };
+
+    function render() {
+      const activeStep = state.submitted ? ex.trace[state.activeTraceIdx] : null;
+      const highlightLine = activeStep ? activeStep.line : null;
+      const errorLine =
+        state.submitted && state.evaluation && state.evaluation.firstError
+          ? state.evaluation.firstError.line
+          : null;
+
+      const trackedHtml = ex.trackedVariables
+        .map(function (v) {
+          const isTarget = v === pt.targetVar;
+          return (
+            '<li class="var-chip' + (isTarget ? ' is-target' : '') + '">' +
+            escapeHtml(v) +
+            (isTarget ? ' <span class="var-target-tag">target</span>' : '') +
+            '</li>'
+          );
+        })
+        .join('');
+
+      let predictionRowsHtml = '';
+      if (!state.submitted) {
+        predictionRowsHtml = pt.checkpoints
+          .map(function (cp, idx) {
+            return (
+              '<tr>' +
+              '<td class="checkpoint-label">' + escapeHtml(cp.label) + '</td>' +
+              '<td>' +
+              '<input type="text" class="prediction-input" data-cp-idx="' + idx + '" ' +
+              'value="' + escapeHtml(state.userInputs[idx]) + '" ' +
+              'placeholder="' + escapeHtml(pt.placeholder) + '" ' +
+              'aria-label="Prediction for ' + escapeHtml(cp.label) + '" autocomplete="off">' +
+              '</td>' +
+              '</tr>'
+            );
+          })
+          .join('');
+      } else {
+        predictionRowsHtml = state.evaluation.results
+          .map(function (res) {
+            const rowClass = res.isFirstError
+              ? 'row-first-error'
+              : res.isCorrect
+              ? 'row-correct'
+              : 'row-incorrect';
+            const statusText = res.isFirstError
+              ? (res.validInput ? 'First Error' : 'Invalid Format')
+              : res.isCorrect
+              ? 'Correct'
+              : (res.validInput ? 'Incorrect' : 'Invalid Format');
+            const statusClass = res.isFirstError
+              ? 'status-first-error'
+              : res.isCorrect
+              ? 'status-correct'
+              : 'status-incorrect';
+
+            return (
+              '<tr class="' + rowClass + '">' +
+              '<td class="checkpoint-label">' + escapeHtml(res.label) + '</td>' +
+              '<td><code>' + escapeHtml(res.rawInput || '—') + '</code></td>' +
+              '<td><code>' + escapeHtml(formatPythonValue(res.expected)) + '</code></td>' +
+              '<td><span class="eval-badge ' + statusClass + '">' + statusText + '</span></td>' +
+              '</tr>'
+            );
+          })
+          .join('');
+      }
+
+      let feedbackHtml = '';
+      if (state.submitted && state.evaluation) {
+        const ev = state.evaluation;
+        if (ev.allCorrect) {
+          feedbackHtml =
+            '<div class="feedback-banner is-success" role="status">' +
+            '<p class="feedback-title">All ' + ev.results.length + ' predictions match Python execution.</p>' +
+            '<p class="feedback-body">Review the complete execution trace below step by step.</p>' +
+            '</div>';
+        } else {
+          const err = ev.firstError;
+          const formatNote = !err.validInput && err.parseError ? ' ' + err.parseError : '';
+          feedbackHtml =
+            '<div class="feedback-banner is-error" role="status">' +
+            '<p class="feedback-title">First incorrect prediction at ' + escapeHtml(err.label) + ' (Step ' + err.step + ', Line ' + err.line + ')</p>' +
+            '<p class="feedback-body">' +
+            'You entered <code>' + escapeHtml(err.rawInput || '—') + '</code>, but <code>' + escapeHtml(pt.targetVar) + '</code> is <code>' + escapeHtml(formatPythonValue(err.expected)) + '</code>.' +
+            escapeHtml(formatNote) + ' ' +
+            escapeHtml(err.explanation) +
+            '</p>' +
+            '</div>';
+        }
+      }
+
+      let traceReviewHtml = '';
+      if (state.submitted) {
+        const step = ex.trace[state.activeTraceIdx];
+        const varCols = ex.trackedVariables
+          .map(function (v) {
+            return '<th><code>' + escapeHtml(v) + '</code></th>';
+          })
+          .join('');
+
+        const traceRows = ex.trace
+          .map(function (s, idx) {
+            const isCurrent = idx === state.activeTraceIdx;
+            const isErrStep =
+              state.evaluation.firstError && s.step === state.evaluation.firstError.step;
+            const rowCls =
+              (isCurrent ? 'is-current-step ' : '') +
+              (isErrStep ? 'is-error-step' : '');
+
+            const changedVars = new Set(
+              Evaluator.getStepChanges(s, ex.trackedVariables).map(function (c) {
+                return c.variable;
+              })
+            );
+
+            const cells = ex.trackedVariables
+              .map(function (v) {
+                const hasVal = Object.prototype.hasOwnProperty.call(s.after, v);
+                const cellCls = changedVars.has(v) ? ' class="cell-changed"' : '';
+                return '<td' + cellCls + '>' + (hasVal ? '<code>' + escapeHtml(formatPythonValue(s.after[v])) + '</code>' : '<span class="muted-dash">—</span>') + '</td>';
+              })
+              .join('');
+
+            return (
+              '<tr class="' + rowCls + '" data-trace-idx="' + idx + '">' +
+              '<td>' + s.step + '</td>' +
+              '<td>L' + s.line + '</td>' +
+              '<td><code>' + escapeHtml(s.statement) + '</code></td>' +
+              cells +
+              '</tr>'
+            );
+          })
+          .join('');
+
+        traceReviewHtml =
+          '<section class="trace-reveal-panel" aria-label="Execution trace review">' +
+          '<div class="trace-reveal-header">' +
+          '<div>' +
+          '<h3 class="panel-heading" style="margin:0;">Execution Trace</h3>' +
+          '<p class="meta-text" style="margin:4px 0 0;">Click any row or use Previous / Next to inspect each step.</p>' +
+          '</div>' +
+          '<div class="stepper-controls">' +
+          '<button type="button" class="btn btn-secondary btn-sm" data-step-prev' + (state.activeTraceIdx === 0 ? ' disabled' : '') + '>&larr; Previous</button>' +
+          '<span class="step-counter">Step ' + step.step + ' / ' + ex.trace.length + '</span>' +
+          '<button type="button" class="btn btn-secondary btn-sm" data-step-next' + (state.activeTraceIdx === ex.trace.length - 1 ? ' disabled' : '') + '>Next &rarr;</button>' +
+          '</div>' +
+          '</div>' +
+          '<div class="step-inspector">' +
+          '<span class="step-inspector-loc">Step ' + step.step + ' · Line ' + step.line + ': <code>' + escapeHtml(step.statement) + '</code></span>' +
+          renderStepChanges(step, ex.trackedVariables) +
+          '<p class="step-inspector-exp">' + escapeHtml(step.explanation) + '</p>' +
+          '</div>' +
+          '<div class="trace-table-wrap">' +
+          '<table class="trace-table trace-table-interactive">' +
+          '<thead><tr><th>Step</th><th>Line</th><th>Statement</th>' + varCols + '</tr></thead>' +
+          '<tbody>' + traceRows + '</tbody>' +
+          '</table>' +
+          '</div>' +
+          '</section>';
+      }
+
+      const headingTag = opts.headingLevel === 'h2' ? 'h2' : 'h1';
+      const headingId = opts.headingId || 'exercise-detail-heading';
+      const headingClass = opts.headingLevel === 'h2' ? 'lab-title' : 'page-title';
+
+      const tableHead = !state.submitted
+        ? '<tr><th>Checkpoint</th><th>Your Prediction (<code>' + escapeHtml(pt.targetVar) + '</code>)</th></tr>'
+        : '<tr><th>Checkpoint</th><th>Your Answer</th><th>Actual</th><th>Result</th></tr>';
+
+      const actionButtons = !state.submitted
+        ? '<div class="prediction-actions">' +
+          '<button type="submit" class="btn btn-primary">Submit Predictions</button>' +
+          '<button type="button" class="btn btn-secondary" data-clear-inputs>Clear</button>' +
+          '</div>' +
+          '<p class="form-error-msg" data-form-error role="alert" hidden></p>'
+        : '<div class="prediction-actions">' +
+          '<button type="button" class="btn btn-primary" data-retry-exercise>Retry Exercise</button>' +
+          '</div>';
+
+      container.innerHTML =
+        '<div class="lab-shell">' +
+        '<div class="lab-header">' +
+        '<div class="badge-row">' +
+        '<span class="badge badge-topic">' + escapeHtml(ex.topic) + '</span>' +
+        '<span class="badge ' + difficultyClass(ex.difficulty) + '">' + escapeHtml(ex.difficulty) + '</span>' +
+        '<span class="meta-text">Exercise #' + ex.number + '</span>' +
+        '</div>' +
+        '<' + headingTag + ' id="' + headingId + '" class="' + headingClass + '">' + escapeHtml(ex.title) + '</' + headingTag + '>' +
+        '<p class="lab-desc">' + escapeHtml(ex.description) + '</p>' +
+        '</div>' +
+
+        '<div class="workspace-grid">' +
+        '<div class="lab-code-col">' +
+        renderCodeBlock(ex.code, 'exercise_' + String(ex.number).padStart(2, '0') + '.py', highlightLine, errorLine) +
+        '<div class="tracked-bar">' +
+        '<span class="tracked-label">Tracked variables:</span>' +
+        '<ul class="var-list">' + trackedHtml + '</ul>' +
+        '</div>' +
+        '</div>' +
+
+        '<div class="panel-card lab-predict-col">' +
+        '<h3 class="panel-heading">' + escapeHtml(pt.prompt) + '</h3>' +
+        '<form class="prediction-form" data-prediction-form novalidate>' +
+        '<div class="trace-table-wrap">' +
+        '<table class="trace-table">' +
+        '<thead>' + tableHead + '</thead>' +
+        '<tbody>' + predictionRowsHtml + '</tbody>' +
+        '</table>' +
+        '</div>' +
+        actionButtons +
+        '</form>' +
+        feedbackHtml +
+        '</div>' +
+        '</div>' +
+
+        traceReviewHtml +
+        '</div>';
+
+      bindCopyButtons(container, ex.code);
+
+      if (!state.submitted) {
+        container.querySelectorAll('.prediction-input').forEach(function (input) {
+          input.addEventListener('input', function () {
+            const idx = Number(input.getAttribute('data-cp-idx'));
+            state.userInputs[idx] = input.value;
+            const errEl = container.querySelector('[data-form-error]');
+            if (errEl) errEl.setAttribute('hidden', '');
+          });
+        });
+
+        const clearBtn = container.querySelector('[data-clear-inputs]');
+        if (clearBtn) {
+          clearBtn.addEventListener('click', function () {
+            state.userInputs = pt.checkpoints.map(function () { return ''; });
+            render();
+            const firstInput = container.querySelector('.prediction-input');
+            if (firstInput) firstInput.focus();
+          });
+        }
+
+        const form = container.querySelector('[data-prediction-form]');
+        if (form) {
+          form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const evaluation = Evaluator.evaluateExercise(ex, state.userInputs);
+            if (evaluation.status === 'incomplete') {
+              const errEl = container.querySelector('[data-form-error]');
+              if (errEl) {
+                errEl.textContent = evaluation.errorMessage;
+                errEl.removeAttribute('hidden');
+              }
+              const firstMissing = evaluation.missingIndices[0];
+              const targetInput = container.querySelector('[data-cp-idx="' + firstMissing + '"]');
+              if (targetInput) targetInput.focus();
+              return;
+            }
+            if (evaluation.status === 'evaluated') {
+              state.evaluation = evaluation;
+              state.submitted = true;
+              state.activeTraceIdx = evaluation.firstError ? evaluation.firstError.step - 1 : 0;
+              render();
+            }
+          });
+        }
+      } else {
+        const retryBtn = container.querySelector('[data-retry-exercise]');
+        if (retryBtn) {
+          retryBtn.addEventListener('click', function () {
+            state.submitted = false;
+            state.userInputs = pt.checkpoints.map(function () { return ''; });
+            state.evaluation = null;
+            state.activeTraceIdx = 0;
+            render();
+            const firstInput = container.querySelector('.prediction-input');
+            if (firstInput) firstInput.focus();
+          });
+        }
+
+        const prevStepBtn = container.querySelector('[data-step-prev]');
+        const nextStepBtn = container.querySelector('[data-step-next]');
+        if (prevStepBtn) {
+          prevStepBtn.addEventListener('click', function () {
+            if (state.activeTraceIdx > 0) {
+              state.activeTraceIdx -= 1;
+              render();
+            }
+          });
+        }
+        if (nextStepBtn) {
+          nextStepBtn.addEventListener('click', function () {
+            if (state.activeTraceIdx < ex.trace.length - 1) {
+              state.activeTraceIdx += 1;
+              render();
+            }
+          });
+        }
+
+        container.querySelectorAll('[data-trace-idx]').forEach(function (row) {
+          row.addEventListener('click', function () {
+            state.activeTraceIdx = Number(row.getAttribute('data-trace-idx'));
+            render();
+          });
+        });
+      }
+    }
+
+    render();
+  }
+
+  function renderTopicView(container, topicSlug) {
+    if (!container || !Data) return;
+    const topic = Data.TOPICS.find(function (t) {
+      return t.slug === topicSlug;
+    });
+    if (!topic) return;
+
+    const topicExercises = Data.EXERCISES.filter(function (ex) {
+      return ex.topic === topic.id;
+    });
+
+    const topicTabs = Data.TOPICS.map(function (t) {
+      const activeClass = t.slug === topicSlug ? ' is-active' : '';
+      return (
+        '<a href="#' + t.slug + '" class="topic-tab' + activeClass + '" data-nav="' + t.slug + '">' +
+        escapeHtml(t.id) +
+        '</a>'
+      );
+    }).join('');
+
+    container.innerHTML =
+      '<div class="topic-tabs" role="navigation" aria-label="Topic sections">' + topicTabs + '</div>' +
+      '<div class="topic-header-compact">' +
+      '<h1 id="topic-heading" class="page-title">Python ' + escapeHtml(topic.id) + '</h1>' +
+      '<p class="section-desc">' + escapeHtml(topic.tagline) + '</p>' +
+      '</div>' +
+      '<div class="exercise-grid">' + topicExercises.map(renderExerciseCard).join('') + '</div>';
+  }
+
+  const filterState = {
+    topic: 'All',
+    difficulty: 'All'
+  };
+
+  function renderExerciseCard(ex) {
+    return (
+      '<article class="exercise-card">' +
+      '<div class="badge-row">' +
+      '<span class="badge badge-topic">' + escapeHtml(ex.topic) + '</span>' +
+      '<span class="badge ' + difficultyClass(ex.difficulty) + '">' + escapeHtml(ex.difficulty) + '</span>' +
+      '</div>' +
+      '<h3 class="exercise-card-title">#' + ex.number + ' ' + escapeHtml(ex.title) + '</h3>' +
+      '<p class="exercise-card-desc">' + escapeHtml(ex.description) + '</p>' +
+      '<div class="exercise-card-footer">' +
+      '<span>' + ex.predictionTask.checkpoints.length + ' checkpoints · ' + ex.trace.length + ' steps</span>' +
+      '<a href="#exercise/' + encodeURIComponent(ex.id) + '" class="btn btn-primary btn-sm" data-nav="exercise/' + escapeHtml(ex.id) + '">Start Practising</a>' +
+      '</div>' +
+      '</article>'
+    );
+  }
+
+  function renderExercisesDirectory(filtersEl, listEl) {
+    if (!filtersEl || !listEl || !Data) return;
+
+    const topics = ['All', 'Loops', 'Strings', 'Lists'];
+    const difficulties = ['All', 'Easy', 'Medium', 'Challenging'];
+
+    const topicBtns = topics
+      .map(function (t) {
+        const pressed = filterState.topic === t ? 'true' : 'false';
+        return '<button type="button" class="filter-btn" data-filter-topic="' + t + '" aria-pressed="' + pressed + '">' + t + '</button>';
+      })
+      .join('');
+
+    const diffBtns = difficulties
+      .map(function (d) {
+        const pressed = filterState.difficulty === d ? 'true' : 'false';
+        return '<button type="button" class="filter-btn" data-filter-diff="' + d + '" aria-pressed="' + pressed + '">' + d + '</button>';
+      })
+      .join('');
+
+    filtersEl.innerHTML =
+      '<div class="filter-group"><span class="filter-label">Topic:</span>' + topicBtns + '</div>' +
+      '<div class="filter-group"><span class="filter-label">Difficulty:</span>' + diffBtns + '</div>';
+
+    const filtered = Data.EXERCISES.filter(function (ex) {
+      const matchTopic = filterState.topic === 'All' || ex.topic === filterState.topic;
+      const matchDiff = filterState.difficulty === 'All' || ex.difficulty === filterState.difficulty;
+      return matchTopic && matchDiff;
+    });
+
+    listEl.innerHTML = filtered.length
+      ? filtered.map(renderExerciseCard).join('')
+      : '<p class="section-desc">No exercises match the selected filters.</p>';
+
+    filtersEl.querySelectorAll('[data-filter-topic]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        filterState.topic = btn.getAttribute('data-filter-topic');
+        renderExercisesDirectory(filtersEl, listEl);
+      });
+    });
+
+    filtersEl.querySelectorAll('[data-filter-diff]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        filterState.difficulty = btn.getAttribute('data-filter-diff');
+        renderExercisesDirectory(filtersEl, listEl);
+      });
+    });
+  }
+
+  function renderExerciseDetail(container, exerciseId) {
+    if (!container || !Data) return;
+    const index = Data.EXERCISES.findIndex(function (e) {
+      return e.id === exerciseId;
+    });
+
+    if (index < 0) {
+      container.innerHTML =
+        '<div class="panel-card">' +
+        '<h1 id="exercise-detail-heading" class="page-title">Exercise not found</h1>' +
+        '<p class="section-desc" style="margin-bottom:16px;">The requested exercise does not exist.</p>' +
+        '<a href="#exercises" class="btn btn-primary" data-nav="exercises">Browse All Exercises</a>' +
+        '</div>';
+      return;
+    }
+
+    const ex = Data.EXERCISES[index];
+    const prevEx = index > 0 ? Data.EXERCISES[index - 1] : null;
+    const nextEx = index < Data.EXERCISES.length - 1 ? Data.EXERCISES[index + 1] : null;
+
+    const prevBtn = prevEx
+      ? '<a href="#exercise/' + encodeURIComponent(prevEx.id) + '" class="btn btn-secondary" data-nav="exercise/' + escapeHtml(prevEx.id) + '">&larr; #' + prevEx.number + ' ' + escapeHtml(prevEx.title) + '</a>'
+      : '<span></span>';
+
+    const nextBtn = nextEx
+      ? '<a href="#exercise/' + encodeURIComponent(nextEx.id) + '" class="btn btn-primary" data-nav="exercise/' + escapeHtml(nextEx.id) + '">Next: #' + nextEx.number + ' ' + escapeHtml(nextEx.title) + ' &rarr;</a>'
+      : '<a href="#exercises" class="btn btn-secondary" data-nav="exercises">All Exercises</a>';
+
+    container.innerHTML =
+      '<nav class="breadcrumb" aria-label="Breadcrumb">' +
+      '<a href="#exercises" data-nav="exercises">Exercises</a>' +
+      '<span aria-hidden="true">/</span>' +
+      '<a href="#' + ex.topic.toLowerCase() + '" data-nav="' + ex.topic.toLowerCase() + '">' + escapeHtml(ex.topic) + '</a>' +
+      '<span aria-hidden="true">/</span>' +
+      '<span aria-current="page">#' + ex.number + ' ' + escapeHtml(ex.title) + '</span>' +
+      '</nav>' +
+      '<div id="detail-lab-mount"></div>' +
+      '<div class="exercise-nav-footer">' + prevBtn + nextBtn + '</div>';
+
+    mountInteractiveLab(container.querySelector('#detail-lab-mount'), ex, {
+      headingLevel: 'h1',
+      headingId: 'exercise-detail-heading'
+    });
+  }
+
+  global.PythonTrace = global.PythonTrace || {};
+  global.PythonTrace.ExercisesUI = {
+    mountInteractiveLab: mountInteractiveLab,
+    renderTopicView: renderTopicView,
+    renderExercisesDirectory: renderExercisesDirectory,
+    renderExerciseDetail: renderExerciseDetail
+  };
+})(window);
