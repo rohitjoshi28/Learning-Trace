@@ -1,5 +1,5 @@
 /*
- * Python Trace — Client-Side Navigation & Hash Routing (Part 1)
+ * Python Trace — Client-Side Hash Router & Navigation
  */
 
 (function (global) {
@@ -8,7 +8,7 @@
   const VIEW_IDS = {
     home: 'view-home',
     topic: 'view-topic',
-    exercises: 'view-exercises',
+    lesson: 'view-lesson',
     exercise: 'view-exercise'
   };
 
@@ -20,8 +20,12 @@
     if (clean === 'loops' || clean === 'strings' || clean === 'lists') {
       return { view: 'topic', topicSlug: clean };
     }
-    if (clean === 'exercises') {
-      return { view: 'exercises' };
+    if (clean.indexOf('lesson/') === 0) {
+      const parts = clean.slice('lesson/'.length).split('/');
+      const topicSlug = parts[0] || '';
+      const lessonId = decodeURIComponent(parts[1] || '');
+      const stage = parts[2] ? decodeURIComponent(parts[2]) : null;
+      return { view: 'lesson', topicSlug: topicSlug, lessonId: lessonId, stage: stage };
     }
     if (clean.indexOf('exercise/') === 0) {
       const id = decodeURIComponent(clean.slice('exercise/'.length));
@@ -31,7 +35,10 @@
   }
 
   function setActiveNav(route) {
-    const activeKey = route.view === 'topic' ? route.topicSlug : route.view === 'exercise' ? 'exercises' : route.view;
+    const activeKey =
+      route.view === 'topic' || route.view === 'lesson'
+        ? route.topicSlug
+        : route.view;
     document.querySelectorAll('.nav-link').forEach(function (link) {
       const key = link.getAttribute('data-nav');
       if (key === activeKey) {

@@ -640,6 +640,7 @@
 
   global.PythonTrace = global.PythonTrace || {};
   global.PythonTrace.ExercisesUI = {
+    renderCodeBlock: renderCodeBlock,
     mountInteractiveLab: mountInteractiveLab,
     renderTopicView: renderTopicView,
     renderExercisesDirectory: renderExercisesDirectory,

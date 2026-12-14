@@ -34,6 +34,9 @@
   }
 
   .topics-grid,
+  .learning-flow-grid,
+  .lesson-grid,
+  .learn-grid,
   .exercise-grid {
     grid-template-columns: 1fr;
   }
@@ -73,11 +76,13 @@
     padding: 18px;
   }
 
-  .exercise-nav-footer {
+  .exercise-nav-footer,
+  .stage-nav-footer {
     flex-direction: column;
   }
 
-  .exercise-nav-footer .btn {
+  .exercise-nav-footer .btn,
+  .stage-nav-footer .btn {
     width: 100%;
   }
 }

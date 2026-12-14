@@ -130,9 +130,46 @@
     assert(stage.querySelector('[data-cp-idx="0"]').value === '', 'Exercise switching resets inputs');
   }
 
+  function runCurriculumAndGeneratorTests() {
+    const Curriculum = PT.Curriculum;
+    const QGen = PT.QuestionGenerator;
+    const LessonEngine = PT.LessonEngine;
+    const stage = document.getElementById('test-stage');
+
+    const loopsLessons = Curriculum.LESSONS.filter(function (l) { return l.topicSlug === 'loops'; });
+    const stringsLessons = Curriculum.LESSONS.filter(function (l) { return l.topicSlug === 'strings'; });
+    const listsLessons = Curriculum.LESSONS.filter(function (l) { return l.topicSlug === 'lists'; });
+    assert(loopsLessons.length === 4, 'Curriculum has 4 Loops lessons');
+    assert(stringsLessons.length === 3, 'Curriculum has 3 Strings lessons');
+    assert(listsLessons.length === 3, 'Curriculum has 3 Lists lessons');
+
+    // Question generator non-repeat & validation across all 3 topics
+    ['loops', 'strings', 'lists'].forEach(function (slug) {
+      const q1 = QGen.generateQuestion({ topicSlug: slug });
+      const q2 = QGen.generateQuestion({ topicSlug: slug });
+      assert(QGen.validateQuestion(q1), slug + ': generated question 1 valid');
+      assert(QGen.validateQuestion(q2), slug + ': generated question 2 valid');
+      assert(q1.signature !== q2.signature, slug + ': no immediate repeat');
+    });
+
+    // Lesson engine 5-stage progression
+    stage.innerHTML = '';
+    LessonEngine.renderLesson(stage, 'loops', 'loops-for-range', 'learn');
+    assert(Boolean(stage.querySelector('.learn-grid')), 'Stage 1 Learn renders');
+    stage.querySelector('[data-go-stage="example"]').click();
+    assert(Boolean(stage.querySelector('.step-inspector')), 'Stage 2 Worked Example renders');
+    stage.querySelector('[data-go-stage="guided"]').click();
+    assert(Boolean(stage.querySelector('[data-guided-form]')), 'Stage 3 Guided Practice renders');
+    stage.querySelector('[data-go-stage="implement"]').click();
+    assert(Boolean(stage.querySelector('[data-impl-form]')), 'Stage 4 Implementation renders');
+    stage.querySelector('[data-go-stage="challenge"]').click();
+    assert(Boolean(stage.querySelector('#lesson-challenge-mount .prediction-input')), 'Stage 5 Challenge renders');
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     runUnitTests();
     runExerciseDomTests();
+    runCurriculumAndGeneratorTests();
 
     const passed = results.filter(function (r) { return r.passed; }).length;
     const failed = results.filter(function (r) { return !r.passed; });
