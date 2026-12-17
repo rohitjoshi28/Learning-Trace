@@ -576,6 +576,9 @@
               state.evaluation = evaluation;
               state.submitted = true;
               state.activeTraceIdx = evaluation.firstError ? evaluation.firstError.step - 1 : 0;
+              if (typeof opts.onEvaluate === 'function') {
+                opts.onEvaluate(evaluation, ex);
+              }
               render();
             }
           });
@@ -774,6 +777,7 @@
   global.PythonTrace.ExercisesUI = {
     tokenizePythonLine: tokenizePythonLine,
     highlightPythonLine: highlightPythonLine,
+    formatPythonValue: formatPythonValue,
     renderCodeBlock: renderCodeBlock,
     mountInteractiveLab: mountInteractiveLab,
     renderTopicView: renderTopicView,

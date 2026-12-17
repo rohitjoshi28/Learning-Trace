@@ -17,7 +17,8 @@
     { key: 'example', label: '2. Example' },
     { key: 'guided', label: '3. Guided Practice' },
     { key: 'implement', label: '4. Implement' },
-    { key: 'challenge', label: '5. Challenge' }
+    { key: 'challenge', label: '5. Challenge' },
+    { key: 'review', label: '6. Review & Improve' }
   ];
 
   function escapeHtml(value) {
@@ -30,9 +31,116 @@
   }
 
   function formatPythonValue(val) {
+    if (ExercisesUI && typeof ExercisesUI.formatPythonValue === 'function') {
+      return ExercisesUI.formatPythonValue(val);
+    }
     if (typeof val === 'string') return '"' + val + '"';
     if (Array.isArray(val)) return '[' + val.map(formatPythonValue).join(', ') + ']';
     return String(val);
+  }
+
+  const COMPLETED_KEY = 'pt_completed_lessons';
+
+  const TOPIC_OBJECTIVES = {
+    loops: [
+      'How for loops iterate over range(start, stop, step) and sequences',
+      'Why range() excludes the stop value and how loop variables update',
+      'How while loop conditions terminate (including final exit values)',
+      'Controlling flow with break, continue, and nested loop pairs'
+    ],
+    strings: [
+      'Zero-based positive indexing and negative indexing from the end',
+      'Iterating character by character and building strings in order',
+      'Why Python strings are immutable and require reassignment',
+      'Safely checking character properties like isdigit() in loops'
+    ],
+    lists: [
+      'Creating lists, reading elements by index, and mutating in-place',
+      'Growing lists dynamically with append() inside loops',
+      'Filtering and accumulating running totals into new lists',
+      'Avoiding common index-out-of-range and mutation pitfalls'
+    ]
+  };
+
+  function getCompletedLessons() {
+    try {
+      const raw = global.sessionStorage.getItem(COMPLETED_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function markLessonCompleted(lessonId) {
+    try {
+      const list = getCompletedLessons();
+      if (list.indexOf(lessonId) === -1) {
+        list.push(lessonId);
+        global.sessionStorage.setItem(COMPLETED_KEY, JSON.stringify(list));
+      }
+    } catch (e) {
+      // Ignore storage errors
+    }
+  }
+
+  const TOPIC_TO_NOTES = {
+    loops: 'notes/control-flow',
+    strings: 'notes/strings-collections',
+    lists: 'notes/strings-collections'
+  };
+
+  function renderCurriculumExplorer(container) {
+    const Catalog = PT.CurriculumCatalog;
+    if (!container || !Catalog) return;
+
+    const tracksHtml = Catalog.TRACKS.map(function (track) {
+      const availCount = track.topics.filter(function (t) { return t.status === 'available'; }).length;
+      const statusText = availCount > 0
+        ? availCount + ' interactive ' + (availCount === 1 ? 'lesson' : 'lessons') + ' active'
+        : 'Curriculum roadmap (pending lessons)';
+
+      const itemsHtml = track.topics.map(function (t) {
+        const actionHtml = t.status === 'available'
+          ? '<a href="#lesson/' + escapeHtml(t.route) + '/' + encodeURIComponent(t.lessonId) + '" class="btn btn-primary btn-sm" data-nav="lesson/' + escapeHtml(t.route) + '/' + escapeHtml(t.lessonId) + '">Open Lesson</a>'
+          : '<a href="#notes/' + escapeHtml(t.notesSlug || '') + '" class="btn btn-secondary btn-sm" data-nav="notes/' + escapeHtml(t.notesSlug || '') + '">Notes Preview</a>';
+        const badgeHtml = t.status === 'available'
+          ? '<span class="badge badge-easy">Available</span>'
+          : '<span class="badge badge-medium">Pending</span>';
+
+        return (
+          '<li class="curriculum-topic-item">' +
+          '<div class="curriculum-topic-info">' +
+          '<span class="curriculum-topic-name">' + escapeHtml(t.title) + '</span>' +
+          badgeHtml +
+          '</div>' +
+          actionHtml +
+          '</li>'
+        );
+      }).join('');
+
+      return (
+        '<section class="curriculum-track-card">' +
+        '<div class="curriculum-track-head">' +
+        '<div>' +
+        '<span class="eyebrow">Track ' + escapeHtml(track.code) + ' · ' + escapeHtml(track.level) + '</span>' +
+        '<h2 class="curriculum-track-title">' + escapeHtml(track.title) + '</h2>' +
+        '<p class="section-desc">' + escapeHtml(track.summary) + '</p>' +
+        '</div>' +
+        '<span class="meta-text">' + escapeHtml(statusText) + '</span>' +
+        '</div>' +
+        '<ul class="curriculum-topic-list">' + itemsHtml + '</ul>' +
+        '</section>'
+      );
+    }).join('');
+
+    container.innerHTML =
+      '<div class="section-header">' +
+      '<p class="eyebrow">Beginner to DSA Roadmap</p>' +
+      '<h1 class="page-title">Python &amp; DSA Curriculum</h1>' +
+      '<p class="section-desc">Explore the complete progression from Programming Foundations to Data Structures &amp; Algorithms. Active interactive lessons and pending tracks are clearly marked.</p>' +
+      '</div>' +
+      '<div class="curriculum-tracks-stack">' + tracksHtml + '</div>';
   }
 
   function renderTopicCurriculum(container, topicSlug) {
@@ -45,25 +153,36 @@
     const lessons = Curriculum.LESSONS.filter(function (l) {
       return l.topicSlug === topicSlug;
     });
+    const completed = getCompletedLessons();
+    const completedCount = lessons.filter(function (l) {
+      return completed.indexOf(l.id) !== -1;
+    }).length;
+    const pct = lessons.length ? Math.round((completedCount / lessons.length) * 100) : 0;
 
-    const topicTabs = Curriculum.TOPICS_META.map(function (t) {
-      const cls = t.slug === topicSlug ? ' is-active' : '';
-      return '<a href="#' + t.slug + '" class="topic-tab' + cls + '" data-nav="' + t.slug + '">' + escapeHtml(t.name) + '</a>';
-    }).join('');
+    const objectives = TOPIC_OBJECTIVES[topicSlug] || [];
+    const objectivesHtml = objectives
+      .map(function (obj) {
+        return '<li>' + escapeHtml(obj) + '</li>';
+      })
+      .join('');
 
-    const cardsHtml = lessons
+    const rowsHtml = lessons
       .map(function (lesson) {
+        const isDone = completed.indexOf(lesson.id) !== -1;
+        const numLabel = String(lesson.number).padStart(2, '0');
         return (
-          '<article class="lesson-card">' +
-          '<div class="lesson-card-top">' +
-          '<span class="badge badge-topic">Lesson ' + lesson.number + '</span>' +
-          '<span class="meta-text">5 stages</span>' +
+          '<article class="lesson-row' + (isDone ? ' is-completed' : '') + '">' +
+          '<div class="lesson-row-num" aria-hidden="true">' + numLabel + '</div>' +
+          '<div class="lesson-row-main">' +
+          '<div class="lesson-row-head">' +
+          '<h2 class="lesson-row-title">' + escapeHtml(lesson.title) + '</h2>' +
+          (isDone ? '<span class="badge badge-easy">Completed</span>' : '<span class="meta-text">6 stages</span>') +
           '</div>' +
-          '<h2 class="lesson-card-title">' + escapeHtml(lesson.title) + '</h2>' +
-          '<p class="lesson-card-desc">' + escapeHtml(lesson.summary) + '</p>' +
-          '<div class="lesson-card-actions">' +
-          '<a href="#lesson/' + escapeHtml(topicSlug) + '/' + encodeURIComponent(lesson.id) + '" class="btn btn-primary btn-sm" data-nav="lesson/' + escapeHtml(topicSlug) + '/' + escapeHtml(lesson.id) + '">Start Lesson</a>' +
-          '<a href="#lesson/' + escapeHtml(topicSlug) + '/' + encodeURIComponent(lesson.id) + '/challenge" class="btn btn-secondary btn-sm" data-nav="lesson/' + escapeHtml(topicSlug) + '/' + escapeHtml(lesson.id) + '/challenge">Practice Challenge</a>' +
+          '<p class="lesson-row-desc">' + escapeHtml(lesson.summary) + '</p>' +
+          '</div>' +
+          '<div class="lesson-row-actions">' +
+          '<a href="#lesson/' + escapeHtml(topicSlug) + '/' + encodeURIComponent(lesson.id) + '" class="btn btn-primary btn-sm" data-nav="lesson/' + escapeHtml(topicSlug) + '/' + escapeHtml(lesson.id) + '">' + (isDone ? 'Revisit Lesson' : 'Start Lesson') + '</a>' +
+          '<a href="#lesson/' + escapeHtml(topicSlug) + '/' + encodeURIComponent(lesson.id) + '/challenge" class="btn btn-secondary btn-sm" data-nav="lesson/' + escapeHtml(topicSlug) + '/' + escapeHtml(lesson.id) + '/challenge">Challenge</a>' +
           '</div>' +
           '</article>'
         );
@@ -71,12 +190,25 @@
       .join('');
 
     container.innerHTML =
-      '<div class="topic-tabs" role="navigation" aria-label="Switch Python topic">' + topicTabs + '</div>' +
-      '<div class="topic-header-compact">' +
+      '<div class="topic-overview-grid">' +
+      '<div class="topic-header-block">' +
+      '<p class="eyebrow">Python Curriculum</p>' +
       '<h1 id="topic-heading" class="page-title">' + escapeHtml(topicMeta.name) + '</h1>' +
       '<p class="section-desc">' + escapeHtml(topicMeta.intro) + '</p>' +
+      '<div class="topic-progress-box">' +
+      '<div class="topic-progress-meta">' +
+      '<span class="topic-progress-label">Session Progress</span>' +
+      '<span class="topic-progress-count">' + completedCount + ' / ' + lessons.length + ' lessons completed</span>' +
       '</div>' +
-      '<div class="lesson-grid">' + cardsHtml + '</div>';
+      '<div class="studio-progress-track"><div class="studio-progress-fill" style="width:' + pct + '%;"></div></div>' +
+      '</div>' +
+      '</div>' +
+      '<aside class="topic-objectives-card" aria-label="Learning objectives">' +
+      '<h2 class="panel-heading">What you will understand</h2>' +
+      '<ul class="objectives-list">' + objectivesHtml + '</ul>' +
+      '</aside>' +
+      '</div>' +
+      '<div class="lesson-rows-list">' + rowsHtml + '</div>';
   }
 
   function renderLesson(container, topicSlug, lessonId, initialStage) {
@@ -107,7 +239,23 @@
       implResult: null,
       implSolutionShown: false,
       challengeDiff: 'All',
-      currentChallenge: null
+      currentChallenge: null,
+      revisionChallenge: null,
+      revisionInput: '',
+      revisionResult: null,
+      performance: {
+        stagesVisited: new Set([validStage]),
+        exampleMaxStep: 1,
+        guidedAttempts: 0,
+        guidedCorrect: false,
+        guidedMistakes: [],
+        implAttempts: 0,
+        implCorrect: false,
+        implMistakes: [],
+        challengeAttempts: 0,
+        challengeCorrectRuns: 0,
+        challengeMistakes: []
+      }
     };
 
     function renderStageBar() {
@@ -231,38 +379,7 @@
     }
 
     function checkImplementation() {
-      const imp = lesson.implement;
-      const trimmedLines = state.implInputs.map(function (s) { return s.trim(); });
-      if (trimmedLines.some(function (l) { return l === ''; })) {
-        return { status: 'incomplete', message: 'Fill in every code line before checking.' };
-      }
-
-      for (let c = 0; c < imp.commonChecks.length; c++) {
-        const chk = imp.commonChecks[c];
-        const rx = new RegExp(chk.pattern);
-        if (trimmedLines.some(function (l) { return rx.test(l); })) {
-          return { status: 'incorrect', message: chk.feedback };
-        }
-      }
-
-      const matched = imp.acceptedPatterns.some(function (patternSet) {
-        if (patternSet.length !== trimmedLines.length) return false;
-        return patternSet.every(function (pat, idx) {
-          return new RegExp(pat).test(trimmedLines[idx]);
-        });
-      });
-
-      if (matched) {
-        return {
-          status: 'correct',
-          message: 'Your implementation matches the expected Python logic (' + imp.verifiedResult + ').'
-        };
-      }
-
-      return {
-        status: 'incorrect',
-        message: 'Check your syntax, variable names, or loop bounds against the hint.'
-      };
+      return Evaluator.evaluateImplementation(lesson.implement, state.implInputs);
     }
 
     function renderImplementStage() {
@@ -353,6 +470,140 @@
         '<div id="lesson-challenge-mount"></div>' +
         '<div class="stage-nav-footer">' +
         '<button type="button" class="btn btn-secondary" data-go-stage="implement">&larr; Back to Implementation</button>' +
+        '<button type="button" class="btn btn-primary" data-go-stage="review">Continue to Review &amp; Improve &rarr;</button>' +
+        '</div>' +
+        '</div>'
+      );
+    }
+
+    function ensureRevisionQuestion() {
+      if (!state.revisionChallenge && QGen) {
+        state.revisionChallenge = QGen.generateQuestion({
+          topicSlug: topicSlug,
+          lessonId: lessonId
+        });
+      }
+    }
+
+    function getNextRecommendation() {
+      const idx = Curriculum.LESSONS.findIndex(function (l) {
+        return l.topicSlug === topicSlug && l.id === lessonId;
+      });
+      if (idx >= 0 && idx + 1 < Curriculum.LESSONS.length) {
+        const nextLesson = Curriculum.LESSONS[idx + 1];
+        return {
+          label: 'Next Lesson: ' + nextLesson.title + ' (' + nextLesson.topicName + ')',
+          hash: 'lesson/' + encodeURIComponent(nextLesson.topicSlug) + '/' + encodeURIComponent(nextLesson.id),
+          description: nextLesson.summary
+        };
+      }
+      return {
+        label: 'Revisit Python Loops',
+        hash: 'loops',
+        description: 'You have reached the end of the curriculum. Practice mixed challenges or revisit any topic.'
+      };
+    }
+
+    function renderReviewStage() {
+      ensureRevisionQuestion();
+      const p = state.performance;
+      const totalAttempts = p.guidedAttempts + p.implAttempts + p.challengeAttempts;
+      const totalSuccess = (p.guidedCorrect ? 1 : 0) + (p.implCorrect ? 1 : 0) + p.challengeCorrectRuns;
+
+      const allMistakes = []
+        .concat(p.guidedMistakes.map(function (m) {
+          return '<li><strong>Guided Practice:</strong> Answered <code>' + escapeHtml(m.answer || '—') + '</code> instead of <code>' + escapeHtml(formatPythonValue(m.expected)) + '</code>. ' + escapeHtml(m.message) + '</li>';
+        }))
+        .concat(p.implMistakes.map(function (m) {
+          return '<li><strong>Implementation:</strong> ' + escapeHtml(m.message) + '</li>';
+        }))
+        .concat(p.challengeMistakes.map(function (m) {
+          return '<li><strong>Challenge (' + escapeHtml(m.label) + '):</strong> Entered <code>' + escapeHtml(m.rawInput || '—') + '</code>, expected <code>' + escapeHtml(formatPythonValue(m.expected)) + '</code>. ' + escapeHtml(m.explanation) + '</li>';
+        }));
+
+      const mistakesHtml = allMistakes.length
+        ? '<ul class="review-list">' + allMistakes.join('') + '</ul>'
+        : '<p class="section-desc">No mistakes recorded in this session. Remember the key pitfall for this concept: ' + escapeHtml(lesson.learn.mistake) + '</p>';
+
+      const focusAreas = [];
+      if (!p.guidedCorrect) {
+        focusAreas.push({ stage: 'guided', text: p.guidedAttempts ? 'Guided Practice (revisit reasoning before moving on)' : 'Guided Practice (not attempted yet)' });
+      }
+      if (!p.implCorrect) {
+        focusAreas.push({ stage: 'implement', text: p.implAttempts ? 'Implementation (practise writing the Python statements)' : 'Implementation (not attempted yet)' });
+      }
+      if (p.challengeCorrectRuns === 0) {
+        focusAreas.push({ stage: 'challenge', text: p.challengeAttempts ? 'Independent Challenge (trace step-by-step carefully)' : 'Independent Challenge (not attempted yet)' });
+      }
+
+      const focusHtml = focusAreas.length
+        ? '<ul class="review-focus-list">' + focusAreas.map(function (f) {
+            return '<li><span>' + escapeHtml(f.text) + '</span> <button type="button" class="btn btn-secondary btn-sm" data-go-stage="' + f.stage + '">Practice</button></li>';
+          }).join('') + '</ul>'
+        : '<p class="section-desc">All core practice stages completed accurately in this session.</p>';
+
+      let revisionHtml = '';
+      if (state.revisionChallenge) {
+        const rq = state.revisionChallenge;
+        const rpt = rq.predictionTask;
+        const lastCp = rpt.checkpoints[rpt.checkpoints.length - 1];
+        const expectedFinal = rq.trace[lastCp.step - 1].after[rpt.targetVar];
+        let revFeedback = '';
+        if (state.revisionResult) {
+          revFeedback = state.revisionResult.correct
+            ? '<div class="feedback-banner is-success" role="status"><p class="feedback-title">Revision Check Passed!</p><p class="feedback-body">' + escapeHtml(rq.trace[lastCp.step - 1].explanation) + '</p></div>'
+            : '<div class="feedback-banner is-error" role="status"><p class="feedback-title">Review Carefully</p><p class="feedback-body">' + escapeHtml(state.revisionResult.message) + ' Expected <code>' + escapeHtml(formatPythonValue(expectedFinal)) + '</code>. ' + escapeHtml(rq.trace[lastCp.step - 1].explanation) + '</p></div>';
+        }
+        revisionHtml =
+          '<div class="review-revision-box">' +
+          '<h3 class="panel-heading">Quick Revision Exercise</h3>' +
+          '<p class="section-desc" style="margin-bottom:12px;">Predict the final value of <code>' + escapeHtml(rpt.targetVar) + '</code> at <strong>' + escapeHtml(lastCp.label) + '</strong>:</p>' +
+          ExercisesUI.renderCodeBlock(rq.code, 'revision_check.py', null, null) +
+          '<form data-revision-form style="margin-top:12px;" novalidate>' +
+          '<div class="prediction-actions">' +
+          '<input type="text" class="prediction-input" data-revision-input value="' + escapeHtml(state.revisionInput) + '" placeholder="' + escapeHtml(rpt.placeholder) + '" aria-label="Final value of ' + escapeHtml(rpt.targetVar) + '" autocomplete="off" style="max-width:240px;">' +
+          '<button type="submit" class="btn btn-primary">Check Revision</button>' +
+          '<button type="button" class="btn btn-secondary" data-revision-new>New Revision Question</button>' +
+          '</div>' +
+          '</form>' +
+          revFeedback +
+          '</div>';
+      }
+
+      const nextRec = getNextRecommendation();
+
+      return (
+        '<div class="stage-card">' +
+        '<h2 class="panel-heading">Review &amp; Improvement</h2>' +
+        '<p class="section-desc" style="margin-bottom:16px;">Summary of your session on <strong>' + escapeHtml(lesson.title) + '</strong> and recommended next steps.</p>' +
+        '<div class="review-stats-grid">' +
+        '<div class="review-stat-card"><span class="review-stat-label">Stages Visited</span><strong class="review-stat-value">' + p.stagesVisited.size + ' / 6</strong></div>' +
+        '<div class="review-stat-card"><span class="review-stat-label">Practice Attempts</span><strong class="review-stat-value">' + totalAttempts + '</strong></div>' +
+        '<div class="review-stat-card"><span class="review-stat-label">Successful Checks</span><strong class="review-stat-value">' + totalSuccess + '</strong></div>' +
+        '<div class="review-stat-card"><span class="review-stat-label">Mistakes Logged</span><strong class="review-stat-value">' + allMistakes.length + '</strong></div>' +
+        '</div>' +
+        '<div class="learn-grid" style="margin-top:16px;">' +
+        '<div class="learn-item"><h3>Concepts Covered</h3><p>' + escapeHtml(lesson.learn.what) + ' ' + escapeHtml(lesson.learn.how) + '</p></div>' +
+        '<div class="learn-item"><h3>Key Lesson from Mistakes</h3><p>' + escapeHtml(lesson.learn.mistake) + '</p></div>' +
+        '</div>' +
+        '<div class="panel-card" style="margin-top:16px;">' +
+        '<h3 class="panel-heading">Mistakes Made in This Session</h3>' +
+        mistakesHtml +
+        '</div>' +
+        '<div class="panel-card" style="margin-top:16px;">' +
+        '<h3 class="panel-heading">Concepts Needing More Practice</h3>' +
+        focusHtml +
+        '</div>' +
+        '<div class="panel-card" style="margin-top:16px;">' +
+        revisionHtml +
+        '</div>' +
+        '<div class="panel-card" style="margin-top:16px;">' +
+        '<h3 class="panel-heading">Recommended Next</h3>' +
+        '<p class="section-desc" style="margin-bottom:12px;">' + escapeHtml(nextRec.description) + '</p>' +
+        '<a href="#' + escapeHtml(nextRec.hash) + '" class="btn btn-primary" data-nav="' + escapeHtml(nextRec.hash) + '">' + escapeHtml(nextRec.label) + ' &rarr;</a>' +
+        '</div>' +
+        '<div class="stage-nav-footer">' +
+        '<button type="button" class="btn btn-secondary" data-go-stage="challenge">&larr; Back to Challenge</button>' +
         '<a href="#' + escapeHtml(topicSlug) + '" class="btn btn-secondary" data-nav="' + escapeHtml(topicSlug) + '">Return to ' + escapeHtml(lesson.topicName) + '</a>' +
         '</div>' +
         '</div>'
@@ -360,12 +611,24 @@
     }
 
     function render() {
+      state.performance.stagesVisited.add(state.stage);
+      if (state.stage === 'review' && container.id === 'lesson-content') {
+        markLessonCompleted(lessonId);
+      }
+      if (container.id === 'lesson-content' && global.history && typeof global.history.replaceState === 'function') {
+        const targetHash = '#lesson/' + encodeURIComponent(topicSlug) + '/' + encodeURIComponent(lessonId) + '/' + state.stage;
+        if (global.location.hash !== targetHash) {
+          global.history.replaceState(null, '', targetHash);
+        }
+      }
+
       let bodyHtml = '';
       if (state.stage === 'learn') bodyHtml = renderLearnStage();
       else if (state.stage === 'example') bodyHtml = renderExampleStage();
       else if (state.stage === 'guided') bodyHtml = renderGuidedStage();
       else if (state.stage === 'implement') bodyHtml = renderImplementStage();
       else if (state.stage === 'challenge') bodyHtml = renderChallengeStage();
+      else if (state.stage === 'review') bodyHtml = renderReviewStage();
 
       container.innerHTML =
         '<nav class="breadcrumb" aria-label="Breadcrumb">' +
@@ -376,8 +639,13 @@
         '<span aria-current="page">Lesson ' + lesson.number + ': ' + escapeHtml(lesson.title) + '</span>' +
         '</nav>' +
         '<div class="lesson-header">' +
+        '<div class="lesson-header-row">' +
+        '<div>' +
         '<h1 id="lesson-heading" class="page-title">' + escapeHtml(lesson.title) + '</h1>' +
         '<p class="section-desc">' + escapeHtml(lesson.summary) + '</p>' +
+        '</div>' +
+        '<a href="#' + escapeHtml(TOPIC_TO_NOTES[topicSlug] || 'notes') + '" class="btn btn-secondary btn-sm" data-nav="' + escapeHtml(TOPIC_TO_NOTES[topicSlug] || 'notes') + '">View Topic Notes</a>' +
+        '</div>' +
         '</div>' +
         renderStageBar() +
         bodyHtml;
@@ -439,12 +707,17 @@
           e.preventDefault();
           const g = lesson.guided;
           const parsed = Evaluator.parsePrediction(state.guidedInput, g.valueType);
+          state.performance.guidedAttempts += 1;
           if (!parsed.valid) {
             state.guidedResult = { correct: false, message: parsed.errorReason };
+            state.performance.guidedMistakes.push({ answer: state.guidedInput.trim(), expected: g.expected, message: parsed.errorReason });
           } else if (Evaluator.valuesEqual(parsed.value, g.expected)) {
             state.guidedResult = { correct: true, message: '' };
+            state.performance.guidedCorrect = true;
           } else {
-            state.guidedResult = { correct: false, message: 'You answered ' + state.guidedInput.trim() + ', expected ' + formatPythonValue(g.expected) + '.' };
+            const msg = 'You answered ' + state.guidedInput.trim() + ', expected ' + formatPythonValue(g.expected) + '.';
+            state.guidedResult = { correct: false, message: msg };
+            state.performance.guidedMistakes.push({ answer: state.guidedInput.trim(), expected: g.expected, message: g.explanation });
           }
           render();
         });
@@ -484,6 +757,14 @@
         implForm.addEventListener('submit', function (e) {
           e.preventDefault();
           state.implResult = checkImplementation();
+          if (state.implResult.status !== 'incomplete') {
+            state.performance.implAttempts += 1;
+            if (state.implResult.status === 'correct') {
+              state.performance.implCorrect = true;
+            } else {
+              state.performance.implMistakes.push({ message: state.implResult.message });
+            }
+          }
           render();
         });
       }
@@ -494,7 +775,20 @@
         if (mountEl && state.currentChallenge) {
           ExercisesUI.mountInteractiveLab(mountEl, state.currentChallenge, {
             headingLevel: 'h2',
-            headingId: 'challenge-heading'
+            headingId: 'challenge-heading',
+            onEvaluate: function (evaluation) {
+              state.performance.challengeAttempts += 1;
+              if (evaluation.allCorrect) {
+                state.performance.challengeCorrectRuns += 1;
+              } else if (evaluation.firstError) {
+                state.performance.challengeMistakes.push({
+                  label: evaluation.firstError.label,
+                  rawInput: evaluation.firstError.rawInput,
+                  expected: evaluation.firstError.expected,
+                  explanation: evaluation.firstError.explanation
+                });
+              }
+            }
           });
         }
         container.querySelectorAll('[data-ch-diff]').forEach(function (btn) {
@@ -518,6 +812,47 @@
           });
         }
       }
+
+      // Stage 6: Review & Improvement revision check
+      if (state.stage === 'review') {
+        const revInput = container.querySelector('[data-revision-input]');
+        if (revInput) {
+          revInput.addEventListener('input', function () {
+            state.revisionInput = revInput.value;
+          });
+        }
+        const revForm = container.querySelector('[data-revision-form]');
+        if (revForm && state.revisionChallenge) {
+          revForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const rq = state.revisionChallenge;
+            const rpt = rq.predictionTask;
+            const lastCp = rpt.checkpoints[rpt.checkpoints.length - 1];
+            const expectedFinal = rq.trace[lastCp.step - 1].after[rpt.targetVar];
+            const parsed = Evaluator.parsePrediction(state.revisionInput, rpt.valueType);
+            if (!parsed.valid) {
+              state.revisionResult = { correct: false, message: parsed.errorReason };
+            } else if (Evaluator.valuesEqual(parsed.value, expectedFinal)) {
+              state.revisionResult = { correct: true, message: '' };
+            } else {
+              state.revisionResult = { correct: false, message: 'You answered ' + state.revisionInput.trim() + '.' };
+            }
+            render();
+          });
+        }
+        const revNew = container.querySelector('[data-revision-new]');
+        if (revNew && QGen) {
+          revNew.addEventListener('click', function () {
+            state.revisionChallenge = QGen.generateQuestion({
+              topicSlug: topicSlug,
+              lessonId: lessonId
+            });
+            state.revisionInput = '';
+            state.revisionResult = null;
+            render();
+          });
+        }
+      }
     }
 
     render();
@@ -525,6 +860,7 @@
 
   global.PythonTrace = global.PythonTrace || {};
   global.PythonTrace.LessonEngine = {
+    renderCurriculumExplorer: renderCurriculumExplorer,
     renderTopicCurriculum: renderTopicCurriculum,
     renderLesson: renderLesson
   };

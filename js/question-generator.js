@@ -28,6 +28,60 @@
   const TEMPLATES = [
     // ---------- LOOPS ----------
     {
+      id: 'tpl-loops-range-step',
+      topicSlug: 'loops',
+      topic: 'Loops',
+      lessonId: 'loops-for-range',
+      difficulty: 'Easy',
+      title: 'Stepping Through range(start, stop, step)',
+      generate: function () {
+        const start = pickRandom([0, 1, 2]);
+        const stepVal = pickRandom([2, 3]);
+        const count = pickRandom([3, 4]);
+        const stop = start + stepVal * count;
+        const sig = start + ':' + stop + ':' + stepVal;
+
+        const code = 'total = 0\nfor i in range(' + start + ', ' + stop + ', ' + stepVal + '):\n    total += i';
+        const trace = [];
+        let step = 1;
+        let total = 0;
+        const checkpoints = [];
+
+        trace.push(makeStep(step++, 1, 'total = 0', {}, { total: 0 }, 'Initialize total to 0.', true));
+        let lastI = null;
+        for (let i = start; i < stop; i += stepVal) {
+          const prev = lastI === null ? { total: total } : { total: total, i: lastI };
+          trace.push(makeStep(step++, 2, 'for i in range(' + start + ', ' + stop + ', ' + stepVal + '):', prev, { total: total, i: i }, 'range(' + start + ', ' + stop + ', ' + stepVal + ') assigns i = ' + i + '.', true));
+          const beforeTotal = total;
+          total += i;
+          trace.push(makeStep(step++, 3, 'total += i', { total: beforeTotal, i: i }, { total: total, i: i }, 'Add i (' + i + ') to total (' + beforeTotal + '), updating total to ' + total + '.', true));
+          checkpoints.push({ label: 'After i = ' + i, step: step - 1 });
+          lastI = i;
+        }
+        trace.push(makeStep(step++, 2, 'for i in range(' + start + ', ' + stop + ', ' + stepVal + '):', { total: total, i: lastI }, { total: total, i: lastI }, 'Next value would reach ' + stop + ', which is excluded, so the loop exits.', false));
+
+        return {
+          id: 'gen-' + this.id + '-' + sig,
+          signature: this.id + ':' + sig,
+          number: 0,
+          title: this.title,
+          topic: this.topic,
+          difficulty: this.difficulty,
+          description: 'Trace total as i steps by ' + stepVal + ' from ' + start + ' up to (but excluding) ' + stop + '.',
+          trackedVariables: ['total', 'i'],
+          code: code,
+          trace: trace,
+          predictionTask: {
+            prompt: 'What will total equal after each step of i?',
+            targetVar: 'total',
+            valueType: 'number',
+            placeholder: 'e.g. ' + start,
+            checkpoints: checkpoints
+          }
+        };
+      }
+    },
+    {
       id: 'tpl-loops-range-sum',
       topicSlug: 'loops',
       topic: 'Loops',
@@ -255,6 +309,56 @@
 
     // ---------- STRINGS ----------
     {
+      id: 'tpl-strings-neg-index',
+      topicSlug: 'strings',
+      topic: 'Strings',
+      lessonId: 'strings-indexing',
+      difficulty: 'Easy',
+      title: 'Reading Characters from the End',
+      generate: function () {
+        const word = pickRandom(['code', 'loop', 'data', 'node', 'byte']);
+        const sig = word;
+        const code = 'word = "' + word + '"\nrev = ""\nfor i in range(1, len(word) + 1):\n    rev += word[-i]';
+        const trace = [];
+        let step = 1;
+        let rev = '';
+        const checkpoints = [];
+
+        trace.push(makeStep(step++, 1, 'word = "' + word + '"', {}, { word: word }, 'Assign "' + word + '" to word.', true));
+        trace.push(makeStep(step++, 2, 'rev = ""', { word: word }, { word: word, rev: '' }, 'Initialize rev to "".', true));
+        for (let i = 1; i <= word.length; i++) {
+          const prev = i === 1 ? { word: word, rev: rev } : { word: word, rev: rev, i: i - 1 };
+          trace.push(makeStep(step++, 3, 'for i in range(1, len(word) + 1):', prev, { word: word, rev: rev, i: i }, 'Assign i = ' + i + '.', true));
+          const ch = word[word.length - i];
+          const oldRev = rev;
+          rev += ch;
+          trace.push(makeStep(step++, 4, 'rev += word[-i]', { word: word, rev: oldRev, i: i }, { word: word, rev: rev, i: i }, 'word[-' + i + '] is "' + ch + '", so rev becomes "' + rev + '".', true));
+          checkpoints.push({ label: 'After i = ' + i, step: step - 1 });
+        }
+        trace.push(makeStep(step++, 3, 'for i in range(1, len(word) + 1):', { word: word, rev: rev, i: word.length }, { word: word, rev: rev, i: word.length }, 'Loop completes.', false));
+
+        return {
+          id: 'gen-' + this.id + '-' + sig,
+          signature: this.id + ':' + sig,
+          number: 0,
+          title: this.title,
+          topic: this.topic,
+          difficulty: this.difficulty,
+          description: 'Trace rev as negative indexing word[-i] reads "' + word + '" from right to left.',
+          trackedVariables: ['word', 'rev', 'i'],
+          code: code,
+          trace: trace,
+          predictionTask: {
+            prompt: 'What string does rev hold after each step?',
+            targetVar: 'rev',
+            valueType: 'string',
+            placeholder: 'e.g. ' + word[word.length - 1],
+            checkpoints: checkpoints
+          }
+        };
+      }
+    },
+    {
       id: 'tpl-strings-reverse',
       topicSlug: 'strings',
       topic: 'Strings',
@@ -420,6 +524,61 @@
     },
 
     // ---------- LISTS ----------
+    {
+      id: 'tpl-lists-even-sum',
+      topicSlug: 'lists',
+      topic: 'Lists',
+      lessonId: 'lists-operations',
+      difficulty: 'Medium',
+      title: 'Summing Matching List Elements',
+      generate: function () {
+        const nums = pickRandom([[2, 5, 4, 3], [6, 1, 8, 3], [4, 7, 2, 9]]);
+        const sig = nums.join(',');
+        const code = 'nums = ' + JSON.stringify(nums) + '\ntotal = 0\nfor x in nums:\n    if x % 2 == 0:\n        total += x';
+        const trace = [];
+        let step = 1;
+        let total = 0;
+        const checkpoints = [];
+
+        trace.push(makeStep(step++, 1, 'nums = ' + JSON.stringify(nums), {}, { nums: nums.slice() }, 'Create nums list.', true));
+        trace.push(makeStep(step++, 2, 'total = 0', { nums: nums.slice() }, { nums: nums.slice(), total: 0 }, 'Initialize total to 0.', true));
+
+        for (let i = 0; i < nums.length; i++) {
+          const x = nums[i];
+          const prev = i === 0 ? { nums: nums.slice(), total: total } : { nums: nums.slice(), total: total, x: nums[i - 1] };
+          trace.push(makeStep(step++, 3, 'for x in nums:', prev, { nums: nums.slice(), total: total, x: x }, 'Assign x = ' + x + '.', true));
+          const isEven = x % 2 === 0;
+          trace.push(makeStep(step++, 4, 'if x % 2 == 0:', { nums: nums.slice(), total: total, x: x }, { nums: nums.slice(), total: total, x: x }, x + ' % 2 == 0 is ' + (isEven ? 'True' : 'False') + '.', true));
+          if (isEven) {
+            const oldTotal = total;
+            total += x;
+            trace.push(makeStep(step++, 5, 'total += x', { nums: nums.slice(), total: oldTotal, x: x }, { nums: nums.slice(), total: total, x: x }, 'Add ' + x + ' to total -> ' + total + '.', true));
+          }
+          checkpoints.push({ label: 'After x = ' + x, step: step - 1 });
+        }
+        trace.push(makeStep(step++, 3, 'for x in nums:', { nums: nums.slice(), total: total, x: nums[nums.length - 1] }, { nums: nums.slice(), total: total, x: nums[nums.length - 1] }, 'Loop completes.', false));
+
+        return {
+          id: 'gen-' + this.id + '-' + sig,
+          signature: this.id + ':' + sig,
+          number: 0,
+          title: this.title,
+          topic: this.topic,
+          difficulty: this.difficulty,
+          description: 'Trace total as even numbers in ' + JSON.stringify(nums) + ' are added.',
+          trackedVariables: ['nums', 'total', 'x'],
+          code: code,
+          trace: trace,
+          predictionTask: {
+            prompt: 'What does total equal after checking each element x?',
+            targetVar: 'total',
+            valueType: 'number',
+            placeholder: 'e.g. ' + nums[0],
+            checkpoints: checkpoints
+          }
+        };
+      }
+    },
     {
       id: 'tpl-lists-inplace',
       topicSlug: 'lists',
@@ -590,18 +749,36 @@
   ];
 
   function validateQuestion(q) {
-    if (!q || !q.predictionTask || !Array.isArray(q.trace) || !q.predictionTask.checkpoints.length) {
+    if (!q || typeof q.code !== 'string' || !q.code.trim()) return false;
+    if (!q.title || !q.description || !q.predictionTask) return false;
+    if (!Array.isArray(q.trace) || !q.trace.length) return false;
+    if (!Array.isArray(q.predictionTask.checkpoints) || !q.predictionTask.checkpoints.length) {
       return false;
     }
+
+    for (let i = 0; i < q.trace.length; i++) {
+      const st = q.trace[i];
+      if (!st || st.step !== i + 1 || typeof st.line !== 'number' || st.line < 1) return false;
+      if (typeof st.statement !== 'string' || typeof st.explanation !== 'string' || !st.explanation.trim()) {
+        return false;
+      }
+    }
+
     return q.predictionTask.checkpoints.every(function (cp) {
+      if (!cp || typeof cp.step !== 'number' || cp.step < 1 || cp.step > q.trace.length) return false;
       const s = q.trace[cp.step - 1];
-      return s && s.after && Object.prototype.hasOwnProperty.call(s.after, q.predictionTask.targetVar);
+      if (!s || !s.after || !Object.prototype.hasOwnProperty.call(s.after, q.predictionTask.targetVar)) {
+        return false;
+      }
+      const val = s.after[q.predictionTask.targetVar];
+      if (typeof val === 'number' && !Number.isFinite(val)) return false;
+      return val !== undefined;
     });
   }
 
   /**
    * Generates a fresh question for a given topicSlug (and optional lessonId / difficulty),
-   * avoiding immediate repeats for that scope.
+   * avoiding immediate and recent repeats for that scope.
    */
   function generateQuestion(options) {
     const opts = options || {};
@@ -617,20 +794,28 @@
     });
 
     const scopeKey = (opts.topicSlug || 'all') + '|' + (opts.lessonId || 'any') + '|' + (opts.difficulty || 'all');
-    const lastSig = recentKeysByScope[scopeKey];
+    const recentList = recentKeysByScope[scopeKey] || [];
 
     let candidate = null;
-    for (let attempt = 0; attempt < 8; attempt++) {
+    for (let attempt = 0; attempt < 16; attempt++) {
       const tpl = pickRandom(pool);
       const q = tpl.generate();
-      if (validateQuestion(q) && (q.signature !== lastSig || attempt === 7)) {
+      if (!validateQuestion(q)) continue;
+      if (recentList.indexOf(q.signature) === -1) {
         candidate = q;
         break;
+      }
+      if (!candidate || q.signature !== recentList[recentList.length - 1]) {
+        candidate = q;
       }
     }
 
     if (candidate) {
-      recentKeysByScope[scopeKey] = candidate.signature;
+      recentList.push(candidate.signature);
+      if (recentList.length > 5) {
+        recentList.shift();
+      }
+      recentKeysByScope[scopeKey] = recentList;
     }
     return candidate;
   }

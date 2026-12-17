@@ -700,7 +700,7 @@
     },
     "implement": {
       "prompt": "Complete the loop to add numbers from nums into total, but stop the loop immediately if n is negative.",
-      "starterBefore": "total = 0\nfor n in nums:",
+      "starterBefore": "nums = [4, 2, -1, 5]\ntotal = 0\nfor n in nums:",
       "slots": [
         {
           "label": "Check negative:",

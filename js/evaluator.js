@@ -43,6 +43,20 @@
       return { valid: true, value: str, errorReason: null };
     }
 
+    if (valueType === 'boolean') {
+      if (trimmed === 'True' || trimmed === 'true') {
+        return { valid: true, value: true, errorReason: null };
+      }
+      if (trimmed === 'False' || trimmed === 'false') {
+        return { valid: true, value: false, errorReason: null };
+      }
+      return {
+        valid: false,
+        value: null,
+        errorReason: 'Enter True or False.'
+      };
+    }
+
     if (valueType === 'list') {
       if (!trimmed.startsWith('[') || !trimmed.endsWith(']')) {
         return {
@@ -199,11 +213,107 @@
     };
   }
 
+  function hasBalancedDelimiters(line) {
+    const pairs = { '(': ')', '[': ']', '{': '}' };
+    const closing = new Set([')', ']', '}']);
+    const stack = [];
+    let inQuote = null;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (inQuote) {
+        if (ch === '\\' && i + 1 < line.length) {
+          i += 1;
+        } else if (ch === inQuote) {
+          inQuote = null;
+        }
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        inQuote = ch;
+      } else if (pairs[ch]) {
+        stack.push(pairs[ch]);
+      } else if (closing.has(ch)) {
+        if (!stack.length || stack.pop() !== ch) return false;
+      }
+    }
+    return !inQuote && stack.length === 0;
+  }
+
+  /**
+   * Pure validation for structured Stage 4 Implementation exercises.
+   * Checks completeness, delimiter/colon syntax, common mistakes, and accepted patterns.
+   */
+  function evaluateImplementation(implementSpec, userLines) {
+    if (!implementSpec || !Array.isArray(implementSpec.slots)) {
+      return { status: 'error', message: 'Implementation specification is missing.' };
+    }
+    const lines = Array.isArray(userLines) ? userLines : [];
+    const trimmedLines = implementSpec.slots.map(function (_, idx) {
+      return typeof lines[idx] === 'string' ? lines[idx].trim() : '';
+    });
+
+    if (trimmedLines.some(function (l) { return l === ''; })) {
+      return { status: 'incomplete', message: 'Fill in every code line before checking.' };
+    }
+
+    for (let i = 0; i < trimmedLines.length; i++) {
+      const line = trimmedLines[i];
+      if (line.indexOf(';') !== -1) {
+        return {
+          status: 'incorrect',
+          message: 'Write one Python statement per line (do not combine statements with ";").'
+        };
+      }
+      if (!hasBalancedDelimiters(line)) {
+        return {
+          status: 'incorrect',
+          message: 'Check line ' + (i + 1) + ' for unclosed quotes, parentheses, or brackets.'
+        };
+      }
+      if (/^(for|while|if|elif|else)\b/.test(line) && !line.endsWith(':')) {
+        return {
+          status: 'incorrect',
+          message: 'Python compound statements (for, while, if, else) must end with a colon (:).'
+        };
+      }
+    }
+
+    const commonChecks = Array.isArray(implementSpec.commonChecks) ? implementSpec.commonChecks : [];
+    for (let c = 0; c < commonChecks.length; c++) {
+      const chk = commonChecks[c];
+      const rx = new RegExp(chk.pattern);
+      if (trimmedLines.some(function (l) { return rx.test(l); })) {
+        return { status: 'incorrect', message: chk.feedback };
+      }
+    }
+
+    const accepted = Array.isArray(implementSpec.acceptedPatterns) ? implementSpec.acceptedPatterns : [];
+    const matched = accepted.some(function (patternSet) {
+      if (patternSet.length !== trimmedLines.length) return false;
+      return patternSet.every(function (pat, idx) {
+        return new RegExp(pat).test(trimmedLines[idx]);
+      });
+    });
+
+    if (matched) {
+      return {
+        status: 'correct',
+        message: 'Your implementation matches the expected Python logic (' + implementSpec.verifiedResult + ').'
+      };
+    }
+
+    return {
+      status: 'incorrect',
+      message: 'Check your syntax, variable names, or loop bounds against the hint.'
+    };
+  }
+
   global.PythonTrace = global.PythonTrace || {};
   global.PythonTrace.Evaluator = {
     parsePrediction: parsePrediction,
     valuesEqual: valuesEqual,
     getStepChanges: getStepChanges,
-    evaluateExercise: evaluateExercise
+    evaluateExercise: evaluateExercise,
+    evaluateImplementation: evaluateImplementation
   };
 })(window);

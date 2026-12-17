@@ -1,32 +1,49 @@
 # Python Trace
 
-**Python Trace** is an interactive, static web application that teaches beginners how Python loops, strings, and lists execute through active prediction and step-by-step tracing.
+**Python Trace** is a free, static, beginner-friendly web application that teaches how Python **loops**, **strings**, and **lists** execute—moving students from conceptual understanding to line-by-line tracing, structured implementation, independent challenges, and targeted review.
 
-## Why Python Trace Exists
+Live deployment: https://python-trace-brwkw809w-rohit-joshi1.vercel.app/
 
-Beginners often read Python code passively and miss subtle execution details such as `range()` stop-value exclusion, `while` loop termination values, string immutability/reassignment, and in-place list mutation. Python Trace requires students to commit their variable predictions **before** seeing the actual execution trace, then pinpoints the earliest mistake and explains why it happened.
+## Learning Objectives
 
-## Main Learning Interaction
+Beginners often read Python code passively and miss subtle execution details such as `range()` stop-value exclusion, `while` loop exit values, string immutability/reassignment, and in-place list mutation. Python Trace helps learners:
+
+- Understand how Python executes statements line by line.
+- Track variable state changes (`before` → `after`) across iterations.
+- Write and verify structured Python statements.
+- Pinpoint the earliest step where a tracing mistake begins.
+
+## Six-Stage Learning Journey
+
+Every lesson follows a 6-stage progression:
 
 ```text
-See code → Predict → Commit answer → Reveal execution → Understand mistake
+1. Learn → 2. Worked Example → 3. Guided Practice → 4. Implement → 5. Challenge → 6. Review & Improve
 ```
 
-1. Select a topic (**Loops**, **Strings**, or **Lists**) and choose an exercise.
-2. Read the syntax-highlighted Python snippet and identify the tracked variables.
-3. Enter your predicted values at each execution checkpoint and click **Submit Predictions**.
-4. Review the evaluation: the earliest incorrect checkpoint is highlighted alongside the matching code line and contextual explanation.
-5. Step through the complete verified execution trace (`Previous` / `Next`) to inspect variable changes (`before` → `after`) at every line, or click **Retry Exercise** to try again.
+1. **Learn**: Explains what the concept is, why it is used, how it works, when to use it, common beginner mistakes, and a concept code preview.
+2. **Worked Example**: Interactive step-by-step execution stepper (`Previous` / `Next`) highlighting the active line and showing variable states at each step.
+3. **Guided Practice**: Focused prediction check with progressive hints, type-aware validation, and explanations.
+4. **Implement**: Structured code-completion exercise where students write the missing Python logic lines, checked offline for syntax (colons, balanced delimiters, single-statement lines), common mistakes, and valid solution patterns.
+5. **Challenge**: Independent multi-checkpoint tracing problems generated with difficulty filters (`All`, `Easy`, `Medium`, `Challenging`), first-error detection, and full trace reveal after submission.
+6. **Review & Improve**: Session summary showing stages visited, attempts, logged mistakes, concepts needing more practice, a quick revision exercise, and next-lesson recommendations.
 
 ## Features
 
-- **3 Focused Python Topics**: Loops (4 exercises), Strings (3 exercises), and Lists (3 exercises).
-- **10 Verified Exercises**: Progressive difficulty (3 Easy, 4 Medium, 3 Challenging), each traced against Python 3.
-- **Type-Aware Evaluation Engine**: Safely parses and compares numbers, strings, and lists without `eval()`.
-- **First-Error Detection**: Identifies the earliest incorrect checkpoint and highlights the corresponding Python line.
-- **Interactive Execution Stepper**: Reveals line-by-line variable states, changes, and explanations only after submission.
-- **Accessible & Responsive**: Semantic HTML5, keyboard navigation, visible focus states, WCAG-conscious dark code editor syntax highlighting, and responsive layouts for desktop, tablet, and mobile.
-- **100% Static**: Pure HTML5, CSS3, and Vanilla JavaScript with zero backend, database, login, or external AI APIs.
+- **3 Focused Python Topics (10 Lessons)**:
+  - **Python Loops (4 lessons)**: `for` loops & `range()`, `while` loops & termination, `break` & `continue`, and nested loops.
+  - **Python Strings (3 lessons)**: Positive & negative indexing, character iteration & concatenation, and string reassignment & operations.
+  - **Python Lists (3 lessons)**: Creating lists, indexing & mutability, iterating & `append()`, and list problem-solving in loops.
+- **Deterministic Question Generation**: Parameterized templates in `js/question-generator.js` generate varied problems across topics and difficulties, validate every trace and checkpoint, and track a sliding window of recent signatures to avoid immediate or recent repeats.
+- **Lossless Dark Code Editor**: Character-by-character Python tokenizer in `js/exercises.js` preserves all punctuation (commas, brackets, parentheses, colons, operators), indentation, and newlines verbatim on a `#0f172a` dark editor theme.
+- **Type-Aware Evaluation Engine**: `js/evaluator.js` strictly compares numbers, strings, lists, and booleans without `eval()`, rejecting `NaN`/`Infinity` and malformed inputs.
+- **100% Static & Accessible**: Pure HTML5, CSS3, and Vanilla JavaScript with zero login, backend, database, or AI APIs. Includes keyboard-accessible topic selection modal, semantic landmarks, and responsive desktop/tablet/mobile layouts.
+
+## Python Execution Note
+
+Python Trace is a **100% static client-side website** without a backend or live Python interpreter (such as Pyodide):
+- **Tracing & Challenges** use pre-verified execution traces and deterministic template generators.
+- **Implementation (Stage 4)** uses **structured offline syntax and pattern validation** against Python 3 reference solutions rather than arbitrary live Python code execution.
 
 ## Technologies Used
 
@@ -38,56 +55,55 @@ See code → Predict → Commit answer → Reveal execution → Understand mista
 ## Project Structure
 
 ```text
-answer/
-├── index.html               # Semantic application shell and views
+Python Trace/
+├── index.html                  # Semantic application shell, navigation, and topic modal
 ├── css/
-│   ├── style.css            # Design system, dark code editor, and lab UI
-│   └── responsive.css       # Tablet and mobile breakpoints
+│   ├── style.css               # Design system, dark code editor, 6-stage lesson UI
+│   └── responsive.css          # Tablet and mobile breakpoints
 ├── js/
-│   ├── trace-data.js        # 10 exercises with Python-verified execution traces
-│   ├── evaluator.js         # Pure prediction parser and evaluation engine
-│   ├── exercises.js         # Syntax highlighter, lab UI, and trace stepper
-│   ├── navigation.js        # Hash-based client-side router
-│   └── app.js               # Application entry point
+│   ├── trace-data.js           # 10 standalone exercises with verified execution traces
+│   ├── evaluator.js            # Pure answer parser, trace evaluator, and implementation validator
+│   ├── curriculum-data.js      # 10 structured lessons across Loops, Strings, and Lists
+│   ├── question-generator.js   # Deterministic parameterized question bank & trace validator
+│   ├── exercises.js            # Lossless Python tokenizer, dark code block, and trace stepper UI
+│   ├── lesson-engine.js        # 6-stage lesson engine and session performance review
+│   ├── navigation.js           # Hash-based client-side router
+│   └── app.js                  # Application entry point & topic modal controller
 ├── assets/
 │   └── images/
-│       └── logo.svg         # Geometric brand mark
+│       └── logo.svg            # Geometric brand mark
 ├── tests/
-│   ├── run-tests.html       # Browser test runner
-│   └── evaluator.test.js    # Unit and DOM integration tests (155 assertions)
+│   ├── run-tests.html          # Browser test runner
+│   └── evaluator.test.js       # Unit, curriculum, generator, E2E, and visual tests (323 assertions)
 └── README.md
 ```
 
 ## How to Run Locally
 
-Because Python Trace is a static website, you can open `index.html` directly in a browser or serve it with Python's built-in HTTP server:
+Serve the repository with any static HTTP server (for example, Python's built-in server):
 
 ```bash
-cd /Users/rohit/answer
 python3 -m http.server 8000
 ```
 
 Then open `http://localhost:8000` in your browser.
 
-To run the automated test suite, open `tests/run-tests.html` in a browser (or via headless Chrome).
+## Testing
 
-## The 10 Exercises
+Open `tests/run-tests.html` in a browser (via the local HTTP server) or run it in headless Google Chrome:
 
-| # | Title | Topic | Difficulty | Concept Focus |
-|---:|---|---|---|---|
-| 1 | Counting Up with `range()` | Loops | Easy | `for` loop accumulator and `range(1, 5)` stop bound |
-| 2 | While Loop Countdown | Loops | Medium | `while` condition and final value after loop exit (`-1`) |
-| 3 | Conditional Sum in a Loop | Loops | Medium | `if` filtering inside a `for` loop |
-| 4 | Nested Grid Coordinates | Loops | Challenging | Nested `for` loops and diagonal condition `row == col` |
-| 5 | Character-by-Character Builder | Strings | Easy | String iteration and prepend concatenation order |
-| 6 | Indexing and Vowel Counter | Strings | Medium | `range(len(text))`, `text[i]`, and membership check |
-| 7 | Reassigning Strings in a Loop | Strings | Challenging | Immutable string reassignment with `isdigit()` |
-| 8 | Appending Filtered Values | Lists | Easy | List iteration and conditional `append()` |
-| 9 | Updating List Elements In-Place | Lists | Medium | Index-based list mutation (`nums[i] = nums[i] + i`) |
-| 10 | Tracking Running Totals in a List | Lists | Challenging | Tracking multiple variables with conditional `append()` |
+```bash
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --disable-gpu --dump-dom --virtual-time-budget=3000 "http://localhost:8000/tests/run-tests.html"
+```
 
-## Known Limitations
+The test suite (`tests/evaluator.test.js`) runs **323 assertions** covering:
+- Answer parsing, strict type comparison, `NaN`/`Infinity` rejection, and first-error detection.
+- Implementation syntax and pattern validation.
+- All 10 curriculum lessons and all 13 question-generator templates.
+- Full 6-stage end-to-end flows for Loops, Strings, and Lists.
+- Lossless Python source preservation and computed dark-editor CSS colors.
 
-- **Static Client-Side Only**: Student progress is not persisted across browser sessions (no backend or database by design).
-- **Fixed Exercise Set**: Supports the 10 built-in exercises rather than arbitrary user-written Python code execution.
-- **Deployment**: Not yet pushed to a remote GitHub repository or live static host from this sandboxed environment (see deployment status).
+## Deployment
+
+Deployed as a static site on Vercel: https://python-trace-brwkw809w-rohit-joshi1.vercel.app/
+*(Local repository changes must be pushed/redeployed to update the live URL.)*

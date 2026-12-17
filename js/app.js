@@ -17,11 +17,37 @@
     }
 
     const topicContentEl = document.getElementById('topic-content');
+    const curriculumContentEl = document.getElementById('curriculum-content');
     const lessonContentEl = document.getElementById('lesson-content');
+    const notesContentEl = document.getElementById('notes-content');
     const exerciseDetailEl = document.getElementById('exercise-detail-content');
+
+    // Conditional Navigation State (in-memory only: browser refresh always resets to homepage State A)
+    let topicUnlocked = false;
+    function setTopicUnlocked(unlocked) {
+      topicUnlocked = Boolean(unlocked);
+      document.body.classList.toggle('nav-state-initial', !topicUnlocked);
+      document.body.classList.toggle('nav-state-learning', topicUnlocked);
+    }
+
+    // Clear any leftover sessionStorage unlock flag and reset to homepage on load/refresh
+    try {
+      global.sessionStorage.removeItem('pt_topic_unlocked');
+    } catch (e) {
+      // Ignore storage errors
+    }
+    if (global.location.hash && global.location.hash !== '#home') {
+      if (global.history && typeof global.history.replaceState === 'function') {
+        global.history.replaceState(null, '', '#home');
+      } else {
+        global.location.hash = '#home';
+      }
+    }
+    setTopicUnlocked(false);
 
     // Topic Selection Modal
     const startBtn = document.getElementById('start-learning-btn');
+    const headerStartBtn = document.getElementById('header-start-btn');
     const modal = document.getElementById('topic-modal');
     const closeBtn = document.getElementById('topic-modal-close');
     const cancelBtn = document.getElementById('topic-modal-cancel');
@@ -29,15 +55,18 @@
     const topicOptions = modal ? Array.from(modal.querySelectorAll('[data-modal-topic]')) : [];
 
     let selectedTopic = null;
+    let lastTriggerBtn = startBtn;
 
-    function openModal() {
+    function openModal(triggerEl) {
       if (!modal) return;
+      lastTriggerBtn = triggerEl || startBtn;
       selectedTopic = null;
       topicOptions.forEach(function (opt) {
         opt.classList.remove('is-selected');
         opt.setAttribute('aria-checked', 'false');
       });
       if (continueBtn) continueBtn.disabled = true;
+      document.body.classList.add('modal-is-open');
       modal.removeAttribute('hidden');
       if (topicOptions[0]) topicOptions[0].focus();
     }
@@ -45,7 +74,8 @@
     function closeModal() {
       if (!modal) return;
       modal.setAttribute('hidden', '');
-      if (startBtn) startBtn.focus();
+      document.body.classList.remove('modal-is-open');
+      if (lastTriggerBtn) lastTriggerBtn.focus();
     }
 
     function selectTopicOption(slug) {
@@ -58,8 +88,17 @@
       if (continueBtn) continueBtn.disabled = !selectedTopic;
     }
 
-    if (startBtn && modal) {
-      startBtn.addEventListener('click', openModal);
+    if (modal) {
+      if (startBtn) {
+        startBtn.addEventListener('click', function () {
+          openModal(startBtn);
+        });
+      }
+      if (headerStartBtn) {
+        headerStartBtn.addEventListener('click', function () {
+          openModal(headerStartBtn);
+        });
+      }
       if (closeBtn) closeBtn.addEventListener('click', closeModal);
       if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
 
@@ -98,7 +137,9 @@
         continueBtn.addEventListener('click', function () {
           if (!selectedTopic) return;
           const target = selectedTopic;
+          setTopicUnlocked(true);
           modal.setAttribute('hidden', '');
+          document.body.classList.remove('modal-is-open');
           global.location.hash = '#' + target;
         });
       }
@@ -106,15 +147,34 @@
 
     Navigation.init(function (route) {
       if (route.view === 'home') {
-        document.title = 'Python Trace — Learn Python Step by Step';
+        setTopicUnlocked(topicUnlocked);
+        document.title = 'Python Trace — The Execution Studio';
+      } else if (route.view === 'curriculum') {
+        setTopicUnlocked(true);
+        if (typeof LessonEngine.renderCurriculumExplorer === 'function') {
+          LessonEngine.renderCurriculumExplorer(curriculumContentEl);
+        }
+        document.title = 'Curriculum — Python Trace';
+      } else if (route.view === 'notes') {
+        setTopicUnlocked(true);
+        if (PT.NotesUI && typeof PT.NotesUI.renderNotesView === 'function') {
+          PT.NotesUI.renderNotesView(notesContentEl, route);
+        }
+        document.title = (route.mode === 'pdf' ? 'Full Python Notes PDF' : 'Notes') + ' — Python Trace';
       } else if (route.view === 'topic') {
+        setTopicUnlocked(true);
         LessonEngine.renderTopicCurriculum(topicContentEl, route.topicSlug);
         const label = route.topicSlug.charAt(0).toUpperCase() + route.topicSlug.slice(1);
         document.title = 'Python ' + label + ' — Python Trace';
       } else if (route.view === 'lesson') {
+        setTopicUnlocked(true);
         LessonEngine.renderLesson(lessonContentEl, route.topicSlug, route.lessonId, route.stage);
-        document.title = 'Lesson — Python Trace';
+        const lessonObj = PT.Curriculum && PT.Curriculum.LESSONS.find(function (l) {
+          return l.topicSlug === route.topicSlug && l.id === route.lessonId;
+        });
+        document.title = (lessonObj ? lessonObj.title : 'Lesson') + ' — Python Trace';
       } else if (route.view === 'exercise') {
+        setTopicUnlocked(true);
         ExercisesUI.renderExerciseDetail(exerciseDetailEl, route.exerciseId);
         const ex = Data.EXERCISES.find(function (e) {
           return e.id === route.exerciseId;

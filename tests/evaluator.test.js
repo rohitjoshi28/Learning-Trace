@@ -58,6 +58,22 @@
     assert(multiErrEval.status === 'evaluated', 'Multi-error evaluated');
     assert(!multiErrEval.allCorrect, 'Multi-error allCorrect is false');
     assert(multiErrEval.firstError && multiErrEval.firstError.index === 1, 'First error is checkpoint index 1 (not 3)');
+
+    // 5. Boolean parsing & NaN rejection
+    assert(Evaluator.parsePrediction('True', 'boolean').value === true, 'Boolean: True');
+    assert(Evaluator.parsePrediction('False', 'boolean').value === false, 'Boolean: False');
+    assert(!Evaluator.parsePrediction('maybe', 'boolean').valid, 'Boolean: rejects non-boolean');
+    assert(!Evaluator.parsePrediction('NaN', 'number').valid, 'Number: rejects NaN');
+
+    // 6. Implementation validation (pure Evaluator.evaluateImplementation)
+    const loopImpl = PT.Curriculum.LESSONS[0].implement;
+    assert(Evaluator.evaluateImplementation(loopImpl, ['', '']).status === 'incomplete', 'Impl: rejects empty slots');
+    assert(Evaluator.evaluateImplementation(loopImpl, ['for i in range(1, 5)', 'total += i']).status === 'incorrect', 'Impl: rejects missing colon');
+    assert(Evaluator.evaluateImplementation(loopImpl, ['for i in range(1, 5):', 'total += i; x = 1']).status === 'incorrect', 'Impl: rejects semicolon chaining');
+    assert(Evaluator.evaluateImplementation(loopImpl, ['for i in range(1, 5:', 'total += i']).status === 'incorrect', 'Impl: rejects unbalanced parens');
+    assert(Evaluator.evaluateImplementation(loopImpl, ['for i in range(1, 4):', 'total += i']).status === 'incorrect', 'Impl: catches off-by-one range(1, 4)');
+    assert(Evaluator.evaluateImplementation(loopImpl, ['for i in range(1, 5):', 'total += i']).status === 'correct', 'Impl: accepts canonical solution');
+    assert(Evaluator.evaluateImplementation(loopImpl, ['for i in range(1, 5):', 'total = total + i']).status === 'correct', 'Impl: accepts alternative valid addition');
   }
 
   function formatAnswerForInput(val) {
@@ -152,18 +168,63 @@
       assert(q1.signature !== q2.signature, slug + ': no immediate repeat');
     });
 
-    // Lesson engine 5-stage progression
-    stage.innerHTML = '';
-    LessonEngine.renderLesson(stage, 'loops', 'loops-for-range', 'learn');
-    assert(Boolean(stage.querySelector('.learn-grid')), 'Stage 1 Learn renders');
-    stage.querySelector('[data-go-stage="example"]').click();
-    assert(Boolean(stage.querySelector('.step-inspector')), 'Stage 2 Worked Example renders');
-    stage.querySelector('[data-go-stage="guided"]').click();
-    assert(Boolean(stage.querySelector('[data-guided-form]')), 'Stage 3 Guided Practice renders');
-    stage.querySelector('[data-go-stage="implement"]').click();
-    assert(Boolean(stage.querySelector('[data-impl-form]')), 'Stage 4 Implementation renders');
-    stage.querySelector('[data-go-stage="challenge"]').click();
-    assert(Boolean(stage.querySelector('#lesson-challenge-mount .prediction-input')), 'Stage 5 Challenge renders');
+    // Validate all templates in QuestionGenerator
+    assert(QGen.TEMPLATES.length >= 13, 'QuestionGenerator has at least 13 templates');
+    QGen.TEMPLATES.forEach(function (tpl) {
+      const q = tpl.generate();
+      assert(QGen.validateQuestion(q), 'Template ' + tpl.id + ' generates valid question');
+    });
+    assert(!QGen.validateQuestion(null), 'validateQuestion rejects null');
+    assert(!QGen.validateQuestion({ code: '', trace: [], predictionTask: { checkpoints: [] } }), 'validateQuestion rejects empty/malformed question');
+
+    // Topic page renders objectives, real progress, and lesson rows
+    ['loops', 'strings', 'lists'].forEach(function (slug) {
+      stage.innerHTML = '';
+      LessonEngine.renderTopicCurriculum(stage, slug);
+      assert(Boolean(stage.querySelector('.topic-objectives-card')), slug + ': topic objectives card renders');
+      assert(Boolean(stage.querySelector('.topic-progress-box')), slug + ': topic progress box renders');
+      assert(stage.querySelectorAll('.lesson-row').length >= 3, slug + ': lesson rows render');
+    });
+    [
+      { topic: 'loops', id: 'loops-for-range' },
+      { topic: 'strings', id: 'strings-indexing' },
+      { topic: 'lists', id: 'lists-basics' }
+    ].forEach(function (item) {
+      const lesson = Curriculum.LESSONS.find(function (l) { return l.id === item.id; });
+      stage.innerHTML = '';
+      LessonEngine.renderLesson(stage, item.topic, item.id, 'learn');
+      assert(Boolean(stage.querySelector('.learn-grid')), item.topic + ' E2E: Stage 1 Learn renders');
+
+      stage.querySelector('[data-go-stage="example"]').click();
+      assert(Boolean(stage.querySelector('.step-inspector')), item.topic + ' E2E: Stage 2 Worked Example renders');
+
+      stage.querySelector('[data-go-stage="guided"]').click();
+      const gInput = stage.querySelector('#guided-input');
+      assert(Boolean(gInput), item.topic + ' E2E: Stage 3 Guided Practice renders');
+      // Submit wrong then right
+      gInput.value = 'WRONG_ANSWER';
+      gInput.dispatchEvent(new Event('input', { bubbles: true }));
+      stage.querySelector('[data-guided-form]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      assert(Boolean(stage.querySelector('.feedback-banner.is-error')), item.topic + ' E2E: Guided error feedback shown');
+
+      stage.querySelector('[data-go-stage="implement"]').click();
+      assert(Boolean(stage.querySelector('[data-impl-form]')), item.topic + ' E2E: Stage 4 Implementation renders');
+      lesson.implement.solution.forEach(function (solLine, idx) {
+        const slotInp = stage.querySelector('[data-impl-idx="' + idx + '"]');
+        slotInp.value = solLine.trim();
+        slotInp.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      stage.querySelector('[data-impl-form]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      assert(Boolean(stage.querySelector('.feedback-banner.is-success')), item.topic + ' E2E: Implementation verified');
+
+      stage.querySelector('[data-go-stage="challenge"]').click();
+      assert(Boolean(stage.querySelector('#lesson-challenge-mount .prediction-input')), item.topic + ' E2E: Stage 5 Challenge renders');
+
+      stage.querySelector('[data-go-stage="review"]').click();
+      assert(Boolean(stage.querySelector('.review-stats-grid')), item.topic + ' E2E: Stage 6 Review & Improvement renders');
+      assert(Boolean(stage.querySelector('.review-list')), item.topic + ' E2E: Stage 6 logs Guided mistake');
+      assert(Boolean(stage.querySelector('[data-revision-form]')), item.topic + ' E2E: Stage 6 Quick Revision renders');
+    });
   }
 
   function extractRenderedCode(container) {
@@ -231,14 +292,14 @@
     const funcEl = stage.querySelector('.tok-func');
     const commentEl = stage.querySelector('.tok-comment');
 
-    assert(getComputedStyle(codeBlockEl).backgroundColor === 'rgb(15, 23, 42)', 'Theme: .code-block background is #0f172a');
-    assert(getComputedStyle(codeEl).backgroundColor === 'rgba(0, 0, 0, 0)', 'Theme: .code-pre code background is transparent (not light #f1f5f9)');
-    assert(getComputedStyle(punctEl).color === 'rgb(248, 250, 252)', 'Theme: .tok-punct color is #f8fafc');
-    assert(getComputedStyle(kwEl).color === 'rgb(216, 180, 254)', 'Theme: .tok-keyword color is #d8b4fe');
-    assert(getComputedStyle(numEl).color === 'rgb(134, 239, 172)', 'Theme: .tok-number color is #86efac');
-    assert(getComputedStyle(strEl).color === 'rgb(167, 243, 208)', 'Theme: .tok-string color is #a7f3d0');
-    assert(getComputedStyle(funcEl).color === 'rgb(125, 211, 252)', 'Theme: .tok-func color is #7dd3fc');
-    assert(getComputedStyle(commentEl).color === 'rgb(148, 163, 184)', 'Theme: .tok-comment color is #94a3b8');
+    assert(getComputedStyle(codeBlockEl).backgroundColor === 'rgb(32, 37, 33)', 'Theme: .code-block background is #202521');
+    assert(getComputedStyle(codeEl).backgroundColor === 'rgba(0, 0, 0, 0)', 'Theme: .code-pre code background is transparent');
+    assert(getComputedStyle(punctEl).color === 'rgb(240, 237, 228)', 'Theme: .tok-punct color is #F0EDE4');
+    assert(getComputedStyle(kwEl).color === 'rgb(168, 195, 168)', 'Theme: .tok-keyword color is #A8C3A8');
+    assert(getComputedStyle(numEl).color === 'rgb(201, 165, 216)', 'Theme: .tok-number color is #C9A5D8');
+    assert(getComputedStyle(strEl).color === 'rgb(213, 165, 108)', 'Theme: .tok-string color is #D5A56C');
+    assert(getComputedStyle(funcEl).color === 'rgb(147, 185, 197)', 'Theme: .tok-func color is #93B9C5');
+    assert(getComputedStyle(commentEl).color === 'rgb(133, 135, 127)', 'Theme: .tok-comment color is #85877F');
 
     // All existing exercises preserve exact source
     Data.EXERCISES.forEach(function (ex) {

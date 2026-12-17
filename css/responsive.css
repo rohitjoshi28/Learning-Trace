@@ -3,7 +3,11 @@
    ========================================================================== */
 
 @media (max-width: 960px) {
-  .workspace-grid {
+  .hero-grid,
+  .topic-overview-grid,
+  .workspace-grid,
+  .notes-layout,
+  .curriculum-topic-list {
     grid-template-columns: 1fr;
   }
 
@@ -12,7 +16,7 @@
   }
 
   .hero-title {
-    font-size: 2rem;
+    font-size: 2.15rem;
   }
 }
 
@@ -37,7 +41,8 @@
   .learning-flow-grid,
   .lesson-grid,
   .learn-grid,
-  .exercise-grid {
+  .exercise-grid,
+  .review-stats-grid {
     grid-template-columns: 1fr;
   }
 
@@ -85,5 +90,18 @@
   .exercise-nav-footer .btn,
   .stage-nav-footer .btn {
     width: 100%;
+  }
+
+  .lesson-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .lesson-row-num {
+    text-align: left;
+  }
+
+  .studio-vars {
+    grid-template-columns: 1fr;
   }
 }

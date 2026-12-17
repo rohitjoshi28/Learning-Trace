@@ -7,8 +7,10 @@
 
   const VIEW_IDS = {
     home: 'view-home',
+    curriculum: 'view-curriculum',
     topic: 'view-topic',
     lesson: 'view-lesson',
+    notes: 'view-notes',
     exercise: 'view-exercise'
   };
 
@@ -16,6 +18,22 @@
     const clean = (hash || '').replace(/^#/, '').trim();
     if (!clean || clean === 'home') {
       return { view: 'home' };
+    }
+    if (clean === 'curriculum' || clean === 'learn') {
+      return { view: 'curriculum' };
+    }
+    if (clean === 'notes' || clean.indexOf('notes/') === 0) {
+      const sub = clean === 'notes' ? '' : clean.slice('notes/'.length);
+      if (sub === 'pdf') {
+        return { view: 'notes', mode: 'pdf' };
+      }
+      const parts = sub ? sub.split('/') : [];
+      return {
+        view: 'notes',
+        mode: 'browse',
+        categorySlug: parts[0] || null,
+        noteId: parts[1] || null
+      };
     }
     if (clean === 'loops' || clean === 'strings' || clean === 'lists') {
       return { view: 'topic', topicSlug: clean };
