@@ -38,44 +38,176 @@
   }
 
   const PY_KEYWORDS = new Set([
-    'for', 'in', 'while', 'if', 'else', 'elif', 'and', 'or', 'not', 'True', 'False', 'None', 'pass'
+    'for', 'in', 'while', 'if', 'else', 'elif', 'and', 'or', 'not',
+    'True', 'False', 'None', 'pass', 'break', 'continue', 'def', 'return',
+    'is', 'import', 'from', 'as', 'try', 'except', 'finally', 'with',
+    'lambda', 'class', 'yield', 'raise', 'del', 'assert', 'global', 'nonlocal'
   ]);
-  const PY_FUNCS = new Set(['range', 'len', 'append', 'isdigit', 'print']);
-  const TOKEN_REGEX = /(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_][A-Za-z0-9_]*)\b|(\+=|-=|==|!=|>=|<=|[=+\-%><])/g;
+  const PY_FUNCS = new Set([
+    'range', 'len', 'append', 'isdigit', 'print', 'str', 'int', 'float',
+    'list', 'dict', 'set', 'tuple', 'bool', 'enumerate', 'zip', 'sum',
+    'min', 'max', 'abs', 'sorted', 'type', 'input', 'lower', 'upper',
+    'strip', 'split', 'join', 'replace', 'find', 'count', 'index',
+    'insert', 'pop', 'remove', 'clear', 'sort', 'reverse', 'copy',
+    'keys', 'values', 'items', 'get'
+  ]);
+  const PY_MULTI_OPS = ['**=', '//=', '**', '//', '+=', '-=', '*=', '/=', '%=', '==', '!=', '>=', '<='];
+  const PY_SINGLE_OPS = new Set(['+', '-', '*', '/', '%', '=', '<', '>', '&', '|', '^', '~']);
+  const PY_PUNCT = new Set(['(', ')', '[', ']', '{', '}', ',', ':', '.', ';', '@']);
+
+  function tokenizePythonLine(line) {
+    const text = String(line === undefined || line === null ? '' : line);
+    const tokens = [];
+    const n = text.length;
+    let i = 0;
+
+    while (i < n) {
+      const ch = text[i];
+
+      // 1. Whitespace (preserve exact spaces and tabs)
+      if (ch === ' ' || ch === '\t' || ch === '\r') {
+        let j = i + 1;
+        while (j < n && (text[j] === ' ' || text[j] === '\t' || text[j] === '\r')) {
+          j += 1;
+        }
+        tokens.push({ type: 'plain', value: text.slice(i, j) });
+        i = j;
+        continue;
+      }
+
+      // 2. Comments (# to end of line)
+      if (ch === '#') {
+        tokens.push({ type: 'comment', value: text.slice(i) });
+        i = n;
+        continue;
+      }
+
+      // 3. String literals (with optional single-char prefix like f, r, b, u)
+      const isPrefixedStr =
+        (ch === 'f' || ch === 'F' || ch === 'r' || ch === 'R' || ch === 'b' || ch === 'B' || ch === 'u' || ch === 'U') &&
+        i + 1 < n &&
+        (text[i + 1] === '"' || text[i + 1] === "'");
+
+      if (ch === '"' || ch === "'" || isPrefixedStr) {
+        const start = i;
+        if (isPrefixedStr) i += 1;
+        const quote = text[i];
+        i += 1;
+        if (i + 1 < n && text[i] === quote && text[i + 1] === quote) {
+          i += 2;
+          while (i < n) {
+            if (text[i] === '\\' && i + 1 < n) {
+              i += 2;
+            } else if (i + 2 < n && text[i] === quote && text[i + 1] === quote && text[i + 2] === quote) {
+              i += 3;
+              break;
+            } else {
+              i += 1;
+            }
+          }
+        } else {
+          while (i < n) {
+            if (text[i] === '\\' && i + 1 < n) {
+              i += 2;
+            } else if (text[i] === quote) {
+              i += 1;
+              break;
+            } else {
+              i += 1;
+            }
+          }
+        }
+        tokens.push({ type: 'string', value: text.slice(start, i) });
+        continue;
+      }
+
+      // 4. Numbers
+      if (ch >= '0' && ch <= '9') {
+        let j = i + 1;
+        while (j < n && ((text[j] >= '0' && text[j] <= '9') || text[j] === '_')) {
+          j += 1;
+        }
+        if (j < n && text[j] === '.' && j + 1 < n && text[j + 1] >= '0' && text[j + 1] <= '9') {
+          j += 1;
+          while (j < n && ((text[j] >= '0' && text[j] <= '9') || text[j] === '_')) {
+            j += 1;
+          }
+        }
+        tokens.push({ type: 'number', value: text.slice(i, j) });
+        i = j;
+        continue;
+      }
+
+      // 5. Identifiers (keywords, built-in functions, variables)
+      if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || ch === '_') {
+        let j = i + 1;
+        while (
+          j < n &&
+          ((text[j] >= 'A' && text[j] <= 'Z') ||
+            (text[j] >= 'a' && text[j] <= 'z') ||
+            (text[j] >= '0' && text[j] <= '9') ||
+            text[j] === '_')
+        ) {
+          j += 1;
+        }
+        const word = text.slice(i, j);
+        let type = 'var';
+        if (PY_KEYWORDS.has(word)) {
+          type = 'keyword';
+        } else if (PY_FUNCS.has(word)) {
+          type = 'func';
+        }
+        tokens.push({ type: type, value: word });
+        i = j;
+        continue;
+      }
+
+      // 6. Multi-character and single-character operators
+      let matchedOp = null;
+      for (let k = 0; k < PY_MULTI_OPS.length; k += 1) {
+        const op = PY_MULTI_OPS[k];
+        if (text.startsWith(op, i)) {
+          matchedOp = op;
+          break;
+        }
+      }
+      if (matchedOp) {
+        tokens.push({ type: 'op', value: matchedOp });
+        i += matchedOp.length;
+        continue;
+      }
+      if (PY_SINGLE_OPS.has(ch)) {
+        tokens.push({ type: 'op', value: ch });
+        i += 1;
+        continue;
+      }
+
+      // 7. Punctuation (commas, brackets, parens, colons, dots, etc.)
+      if (PY_PUNCT.has(ch)) {
+        tokens.push({ type: 'punct', value: ch });
+        i += 1;
+        continue;
+      }
+
+      // 8. Lossless fallback: preserve any other character verbatim
+      tokens.push({ type: 'plain', value: ch });
+      i += 1;
+    }
+
+    return tokens;
+  }
 
   function highlightPythonLine(line) {
+    const tokens = tokenizePythonLine(line);
     let out = '';
-    let lastIdx = 0;
-    const text = String(line || '');
-    TOKEN_REGEX.lastIndex = 0;
-    let match;
-
-    while ((match = TOKEN_REGEX.exec(text)) !== null) {
-      if (match.index > lastIdx) {
-        out += escapeHtml(text.slice(lastIdx, match.index));
+    for (let i = 0; i < tokens.length; i += 1) {
+      const tok = tokens[i];
+      const escaped = escapeHtml(tok.value);
+      if (tok.type === 'plain') {
+        out += escaped;
+      } else {
+        out += '<span class="tok-' + tok.type + '">' + escaped + '</span>';
       }
-      const token = match[0];
-      if (match[1]) {
-        out += '<span class="tok-comment">' + escapeHtml(token) + '</span>';
-      } else if (match[2]) {
-        out += '<span class="tok-string">' + escapeHtml(token) + '</span>';
-      } else if (match[3]) {
-        out += '<span class="tok-number">' + escapeHtml(token) + '</span>';
-      } else if (match[4]) {
-        if (PY_KEYWORDS.has(token)) {
-          out += '<span class="tok-keyword">' + escapeHtml(token) + '</span>';
-        } else if (PY_FUNCS.has(token)) {
-          out += '<span class="tok-func">' + escapeHtml(token) + '</span>';
-        } else {
-          out += '<span class="tok-var">' + escapeHtml(token) + '</span>';
-        }
-      } else if (match[5]) {
-        out += '<span class="tok-op">' + escapeHtml(token) + '</span>';
-      }
-      lastIdx = TOKEN_REGEX.lastIndex;
-    }
-    if (lastIdx < text.length) {
-      out += escapeHtml(text.slice(lastIdx));
     }
     return out;
   }
@@ -640,6 +772,8 @@
 
   global.PythonTrace = global.PythonTrace || {};
   global.PythonTrace.ExercisesUI = {
+    tokenizePythonLine: tokenizePythonLine,
+    highlightPythonLine: highlightPythonLine,
     renderCodeBlock: renderCodeBlock,
     mountInteractiveLab: mountInteractiveLab,
     renderTopicView: renderTopicView,

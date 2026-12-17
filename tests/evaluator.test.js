@@ -166,10 +166,115 @@
     assert(Boolean(stage.querySelector('#lesson-challenge-mount .prediction-input')), 'Stage 5 Challenge renders');
   }
 
+  function extractRenderedCode(container) {
+    return Array.prototype.slice
+      .call(container.querySelectorAll('.line-text'))
+      .map(function (el) { return el.textContent; })
+      .join('\n');
+  }
+
+  function runLosslessHighlightingAndThemeTests() {
+    const stage = document.getElementById('test-stage');
+    const Curriculum = PT.Curriculum;
+    const QGen = PT.QuestionGenerator;
+
+    const regressionSnippets = [
+      {
+        name: 'Regression 1: list indexing',
+        code: 'numbers = [1, 2, 3, 4]\nprint(numbers[0])',
+        requiredPunct: ['[', ',', ']', '(', ')']
+      },
+      {
+        name: 'Regression 2: dict + nested list indexing',
+        code: 'student = {"name": "Alex", "marks": [85, 90, 95]}\nprint(student["marks"][1])',
+        requiredPunct: ['{', ':', ',', '[', ']', '}', '(', ')']
+      },
+      {
+        name: 'Regression 3: range + print end',
+        code: 'for i in range(1, 5):\n    print(i, end=", ")',
+        requiredPunct: ['(', ',', ')', ':']
+      },
+      {
+        name: 'Regression 4: 2D matrix indexing',
+        code: 'matrix = [[1, 2], [3, 4]]\nprint(matrix[1][0])',
+        requiredPunct: ['[', ',', ']', '(', ')']
+      },
+      {
+        name: 'Regression 5: accumulator loop',
+        code: 'total = 0\nfor number in numbers:\n    total += number',
+        requiredPunct: [':']
+      }
+    ];
+
+    regressionSnippets.forEach(function (item) {
+      stage.innerHTML = ExercisesUI.renderCodeBlock(item.code, 'test.py', 1, null);
+      const rendered = extractRenderedCode(stage);
+      assert(rendered === item.code, item.name + ': exact textContent preserved');
+
+      const punctText = Array.prototype.slice
+        .call(stage.querySelectorAll('.tok-punct'))
+        .map(function (el) { return el.textContent; })
+        .join('');
+      item.requiredPunct.forEach(function (ch) {
+        assert(punctText.indexOf(ch) !== -1, item.name + ': punctuation "' + ch + '" rendered in .tok-punct');
+      });
+    });
+
+    // Computed CSS theme checks on rendered code block
+    stage.innerHTML = ExercisesUI.renderCodeBlock('for i in range(1, 5):\n    # comment\n    print(i, "ok")', 'theme_check.py', 1, 2);
+    const codeBlockEl = stage.querySelector('.code-block');
+    const codeEl = stage.querySelector('.code-pre code');
+    const punctEl = stage.querySelector('.tok-punct');
+    const kwEl = stage.querySelector('.tok-keyword');
+    const numEl = stage.querySelector('.tok-number');
+    const strEl = stage.querySelector('.tok-string');
+    const funcEl = stage.querySelector('.tok-func');
+    const commentEl = stage.querySelector('.tok-comment');
+
+    assert(getComputedStyle(codeBlockEl).backgroundColor === 'rgb(15, 23, 42)', 'Theme: .code-block background is #0f172a');
+    assert(getComputedStyle(codeEl).backgroundColor === 'rgba(0, 0, 0, 0)', 'Theme: .code-pre code background is transparent (not light #f1f5f9)');
+    assert(getComputedStyle(punctEl).color === 'rgb(248, 250, 252)', 'Theme: .tok-punct color is #f8fafc');
+    assert(getComputedStyle(kwEl).color === 'rgb(216, 180, 254)', 'Theme: .tok-keyword color is #d8b4fe');
+    assert(getComputedStyle(numEl).color === 'rgb(134, 239, 172)', 'Theme: .tok-number color is #86efac');
+    assert(getComputedStyle(strEl).color === 'rgb(167, 243, 208)', 'Theme: .tok-string color is #a7f3d0');
+    assert(getComputedStyle(funcEl).color === 'rgb(125, 211, 252)', 'Theme: .tok-func color is #7dd3fc');
+    assert(getComputedStyle(commentEl).color === 'rgb(148, 163, 184)', 'Theme: .tok-comment color is #94a3b8');
+
+    // All existing exercises preserve exact source
+    Data.EXERCISES.forEach(function (ex) {
+      stage.innerHTML = ExercisesUI.renderCodeBlock(ex.code, ex.id + '.py', null, null);
+      assert(extractRenderedCode(stage) === ex.code, 'Exercise ' + ex.id + ': lossless code rendering');
+    });
+
+    // All curriculum lesson stages preserve exact source
+    Curriculum.LESSONS.forEach(function (lesson) {
+      const implTask = lesson.implement.starterBefore + '\n# ... your code here ...\n' + lesson.implement.starterAfter;
+      const implSol = lesson.implement.starterBefore + '\n' + lesson.implement.solution.join('\n') + '\n' + lesson.implement.starterAfter;
+      [
+        { label: 'learn', code: lesson.learn.miniCode },
+        { label: 'example', code: lesson.example.code },
+        { label: 'guided', code: lesson.guided.codeBefore },
+        { label: 'implement-task', code: implTask },
+        { label: 'implement-solution', code: implSol }
+      ].forEach(function (part) {
+        stage.innerHTML = ExercisesUI.renderCodeBlock(part.code, lesson.id + '_' + part.label + '.py', null, null);
+        assert(extractRenderedCode(stage) === part.code, 'Lesson ' + lesson.id + ' (' + part.label + '): lossless code rendering');
+      });
+    });
+
+    // Generated challenges preserve exact source
+    ['loops', 'strings', 'lists'].forEach(function (slug) {
+      const q = QGen.generateQuestion({ topicSlug: slug });
+      stage.innerHTML = ExercisesUI.renderCodeBlock(q.code, slug + '_challenge.py', null, null);
+      assert(extractRenderedCode(stage) === q.code, 'Generated ' + slug + ' challenge: lossless code rendering');
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     runUnitTests();
     runExerciseDomTests();
     runCurriculumAndGeneratorTests();
+    runLosslessHighlightingAndThemeTests();
 
     const passed = results.filter(function (r) { return r.passed; }).length;
     const failed = results.filter(function (r) { return !r.passed; });

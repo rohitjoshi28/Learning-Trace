@@ -72,8 +72,9 @@
     padding: 10px 12px;
   }
 
-  .lab-shell {
-    padding: 18px;
+  .lab-shell,
+  .stage-card {
+    padding: 16px;
   }
 
   .exercise-nav-footer,
