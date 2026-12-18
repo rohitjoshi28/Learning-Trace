@@ -216,7 +216,17 @@
       stage.querySelector('[data-go-stage="challenge"]').click();
       assert(Boolean(stage.querySelector('#lesson-challenge-mount .prediction-input')), item.topic + ' E2E: Stage 5 Challenge renders');
 
-      stage.querySelector('[data-go-stage="review"]').click();
+      const review = stage.querySelector('[data-go-stage="review"]');
+      assert(review.disabled, item.topic + ': review blocked before submission');
+      const challengeInputs = stage.querySelectorAll('#lesson-challenge-mount [data-cp-idx]');
+      const challengeType = JSON.parse(sessionStorage.getItem('pt_learning_progress_v2') || '{}')[item.id].challengeQuestion.predictionTask.valueType;
+      challengeInputs.forEach(function (input) {
+        input.value = challengeType === 'list' ? '[]' : challengeType === 'string' ? 'x' : challengeType === 'boolean' ? 'True' : '0';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      stage.querySelector('#lesson-challenge-mount [data-prediction-form]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      assert(!review.disabled, item.topic + ': submitted challenge unlocks review');
+      review.click();
       assert(Boolean(stage.querySelector('.review-stats-grid')), item.topic + ' E2E: Stage 6 Review & Improvement renders');
       assert(Boolean(stage.querySelector('.review-list')), item.topic + ' E2E: Stage 6 logs Guided mistake');
       assert(Boolean(stage.querySelector('[data-revision-form]')), item.topic + ' E2E: Stage 6 Quick Revision renders');
@@ -327,6 +337,200 @@
     });
   }
 
+  async function runProgressChecks() {
+    const key = 'pt_learning_progress_v2';
+    const previous = sessionStorage.getItem(key);
+    const stage = document.getElementById('test-stage');
+    const lesson = PT.Curriculum.LESSONS[0];
+    const originalGenerate = PT.QuestionGenerator.generateQuestion;
+    let question;
+    try {
+      sessionStorage.setItem(key, JSON.stringify({ [lesson.id]: { completed: true, guidedCorrect: false, implCorrect: true, challengeCorrect: true, completionVersion: 3 }, stale: { completed: true } }));
+      assert(PT.LessonEngine.getProgressSummary().completed === 0, 'Progress: stale completion records are ignored');
+      sessionStorage.removeItem(key);
+      PT.QuestionGenerator.generateQuestion = function (opts) {
+        const generated = originalGenerate(opts);
+        if (opts.throughLesson) question = generated;
+        return generated;
+      };
+      PT.LessonEngine.renderLesson(stage, 'loops', lesson.id, 'learn');
+      stage.querySelector('[data-stage="example"]').click();
+      stage.querySelector('[data-stage="challenge"]').click();
+      assert(stage.querySelector('[data-stage="review"]').disabled, 'Progress: skipping cannot unlock review');
+      assert(!JSON.parse(sessionStorage.getItem(key) || '{}')[lesson.id]?.completed, 'Progress: viewing does not complete');
+      const fillChallenge = function (correct) {
+        const pt = question.predictionTask;
+        stage.querySelectorAll('#lesson-challenge-mount [data-cp-idx]').forEach(function (input, idx) {
+          const expected = question.trace[pt.checkpoints[idx].step - 1].after[pt.targetVar];
+          input.value = correct ? formatAnswerForInput(expected) : (pt.valueType === 'list' ? '[]' : pt.valueType === 'string' ? 'wrong' : '99999');
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        stage.querySelector('#lesson-challenge-mount [data-prediction-form]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      };
+      fillChallenge(false);
+      assert(!stage.querySelector('[data-stage="review"]').disabled, 'Progress: incorrect submission unlocks review');
+      const firstId = question.instanceId;
+      stage.querySelector('[data-new-variation]').click();
+      assert(question.instanceId !== firstId, 'Challenge: each generated instance has a unique identity');
+      assert(stage.querySelector('[data-stage="review"]').disabled, 'Challenge: new variation locks review');
+      assert(!JSON.parse(sessionStorage.getItem(key))[lesson.id].challengeSubmitted, 'Challenge: submission reset');
+      fillChallenge(false);
+      stage.querySelector('[data-stage="review"]').click();
+      assert(stage.querySelector('[data-complete-lesson]').disabled, 'Progress: review alone cannot complete');
+      stage.querySelector('[data-stage="guided"]').click();
+      const input = stage.querySelector('#guided-input');
+      input.value = formatAnswerForInput(lesson.guided.expected);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      stage.querySelector('[data-guided-form]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      stage.querySelector('[data-stage="implement"]').click();
+      const editor = stage.querySelector('[data-impl-editor]');
+      editor.value = lesson.implement.starterBefore + '\n' + lesson.implement.solution.join('\n');
+      editor.dispatchEvent(new Event('input', { bubbles: true }));
+      stage.querySelector('[data-impl-form]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      for (let i = 0; i < 200 && !stage.querySelector('.impl-results').textContent.includes('matches'); i++) {
+        await new Promise(function (resolve) { setTimeout(resolve, 50); });
+      }
+      stage.querySelector('[data-stage="challenge"]').click();
+      fillChallenge(true);
+      stage.querySelector('[data-stage="review"]').click();
+      const complete = stage.querySelector('[data-complete-lesson]');
+      assert(!complete.disabled, 'Progress: required activities enable completion');
+      complete.click();
+      assert(JSON.parse(sessionStorage.getItem(key))[lesson.id].completed, 'Progress: explicit completion recorded');
+      assert(stage.querySelector('[data-complete-lesson]').disabled, 'Progress: duplicate completion blocked');
+      PT.LessonEngine.renderTopicCurriculum(stage, 'loops');
+      assert(stage.querySelector('.topic-progress-count').textContent.includes('1 / 4'), 'Progress: one completed lesson counted');
+      PT.LessonEngine.renderLesson(stage, 'loops', lesson.id, 'learn');
+      assert(stage.querySelector('[data-stage="review"]').disabled === false, 'Progress: restored on reopening');
+    } finally {
+      PT.QuestionGenerator.generateQuestion = originalGenerate;
+      if (previous === null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, previous);
+    }
+  }
+
+  async function runNotesChecks() {
+    const guides = PT.NoteGuides;
+    assert(Object.keys(guides).length === 3, 'Notes: three guides');
+    const stage = document.getElementById('test-stage');
+    for (const note of PT.NotesData.NOTES) {
+      PT.NotesUI.renderNotesView(stage, { categorySlug: note.categorySlug });
+      const text = stage.textContent;
+      assert(text.includes(note.concept) && text.includes(note.summary), note.id + ': authored explanations rendered');
+      assert(note.points.every(function (point) { return text.includes(point); }), note.id + ': authored points rendered');
+      assert(text.includes('Expected Output') && text.includes(note.mistakes[0]), note.id + ': outputs and mistakes rendered');
+      const run = await PT.PythonRunner.execute(note.code);
+      assert(run.ok && run.stdout === note.output, note.id + ': authored output verified');
+    }
+    for (const topic of ['loops', 'strings', 'lists']) {
+      for (const example of (guides[topic].basics || []).concat(guides[topic].examples)) {
+        const result = await PT.PythonRunner.execute(example.code);
+        assert(result.ok && result.stdout === example.output, topic + ': output matches ' + example.title);
+      }
+    }
+  }
+
+  async function runContentChecks() {
+    const targets = ['count', 'x', 'total', 'hits', 'ch', 'vowels', 'out', 'vals', 'evens', 'out'];
+    for (let i = 0; i < PT.Curriculum.LESSONS.length; i++) {
+      const lesson = PT.Curriculum.LESSONS[i];
+      const run = await PT.PythonRunner.execute(lesson.guided.codeBefore + '\nimport json\nprint(json.dumps(' + targets[i] + '))');
+      let value;
+      try { value = JSON.parse(run.stdout); } catch (e) {}
+      assert(run.ok && Evaluator.valuesEqual(value, lesson.guided.expected), lesson.id + ': guided answer matches Python');
+    }
+    async function verifyFinal(code, expected, label) {
+      const names = Object.keys(expected);
+      const run = await PT.PythonRunner.execute(code + '\nimport json\nprint(json.dumps({k: globals().get(k) for k in ' + JSON.stringify(names) + '}))');
+      let actual;
+      try { actual = JSON.parse(run.stdout); } catch (e) {}
+      assert(run.ok && actual && names.every(function (name) { return Evaluator.valuesEqual(actual[name], expected[name]); }), label);
+    }
+    for (const lesson of PT.Curriculum.LESSONS) {
+      const steps = lesson.example.steps;
+      await verifyFinal(lesson.example.code, steps[steps.length - 1].after, lesson.id + ': worked example final values match Python');
+    }
+    for (const exercise of Data.EXERCISES) {
+      const last = exercise.trace[exercise.trace.length - 1];
+      const name = exercise.predictionTask.targetVar;
+      await verifyFinal(exercise.code, { [name]: last.after[name] }, exercise.id + ': fixed exercise final value matches Python');
+    }
+    for (const template of PT.QuestionGenerator.TEMPLATES) {
+      for (let i = 0; i < 2; i++) {
+        const q = template.generate();
+        const target = q.predictionTask.targetVar;
+        assert(q.predictionTask.placeholder === 'Your answer', template.id + ': neutral authored placeholder');
+        await verifyFinal(q.code, { [target]: q.trace[q.trace.length - 1].after[target] }, template.id + ': variation matches Python');
+      }
+    }
+    for (const lesson of PT.Curriculum.LESSONS) {
+      const available = PT.QuestionGenerator.eligibleTemplates({ topicSlug: lesson.topicSlug, lessonId: lesson.id, throughLesson: true });
+      assert(available.length > 0 && available.every(function (t) {
+        return PT.Curriculum.LESSONS.findIndex(function (l) { return l.id === t.lessonId; }) <= PT.Curriculum.LESSONS.indexOf(lesson);
+      }), lesson.id + ': challenges use taught concepts');
+    }
+    const stage = document.getElementById('test-stage');
+    const instances = new Set();
+    for (const topic of ['loops', 'strings', 'lists']) {
+      for (let i = 0; i < 5; i++) {
+        const q = PT.QuestionGenerator.generateQuestion({ topicSlug: topic });
+        assert(q && q.instanceId && !instances.has(q.instanceId), topic + ': unique challenge identity');
+        instances.add(q.instanceId);
+        stage.innerHTML = '';
+        ExercisesUI.mountInteractiveLab(stage, q);
+        assert(Array.from(stage.querySelectorAll('.prediction-input')).every(function (el) { return el.placeholder === 'Your answer'; }), topic + ': neutral placeholders');
+        assert(!stage.querySelector('.trace-reveal-panel'), topic + ': trace hidden before submission');
+        const run = await PT.PythonRunner.execute(q.code + '\nimport json\nprint(json.dumps(' + q.predictionTask.targetVar + '))');
+        let value;
+        try { value = JSON.parse(run.stdout); } catch (e) {}
+        const final = q.trace[q.trace.length - 1].after[q.predictionTask.targetVar];
+        assert(run.ok && Evaluator.valuesEqual(value, final), topic + ': generated final trace matches Python');
+      }
+    }
+    const strings = document.getElementById('test-stage');
+    PT.NotesUI.renderNotesView(strings, { categorySlug: 'strings' });
+    const titles = Array.from(strings.querySelectorAll('.note-example h3')).map(function (el) { return el.textContent; });
+    assert(titles.slice(0, 3).join('|') === '1. String creation|2. String indexing|3. String slicing', 'Strings: creation, indexing and slicing taught separately');
+  }
+
+  async function runDocumentStateChecks() {
+    const frame = document.createElement('iframe');
+    frame.hidden = true;
+    const loaded = function () { return new Promise(function (resolve) { frame.addEventListener('load', resolve, { once: true }); }); };
+    const initial = loaded();
+    frame.src = '../index.html#notes';
+    document.body.appendChild(frame);
+    try {
+      await initial;
+      let win = frame.contentWindow;
+      assert(win.location.hash === '#home' && win.document.body.classList.contains('nav-state-initial'), 'Fresh document starts at Home with navigation locked');
+      win.document.querySelector('#start-learning-btn').click();
+      assert(!win.document.querySelector('#topic-modal').hidden, 'Fresh document opens topic selection');
+      for (let i = 0; i < 2; i++) {
+        const next = loaded();
+        win.location.reload();
+        await next;
+        win = frame.contentWindow;
+        assert(win.location.hash === '#home' && win.document.querySelector('#topic-modal').hidden, 'Reload clears transient modal state');
+        assert(win.document.body.classList.contains('nav-state-initial'), 'Reload keeps navigation locked');
+        win.document.querySelector('#start-learning-btn').click();
+        assert(!win.document.querySelector('#topic-modal').hidden, 'Reloaded document responds once to Start');
+      }
+    } finally { frame.remove(); }
+
+    const stage = document.getElementById('test-stage');
+    stage.innerHTML = ExercisesUI.renderCodeBlock('x = 1\nprint(x)', 'copy_test.py', null, null);
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    let copied;
+    try {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: function (text) { copied = text; return Promise.resolve(); } } });
+      stage.querySelector('[data-copy-code]').click();
+      await Promise.resolve();
+      assert(copied === 'x = 1\nprint(x)', 'Code blocks copy exact multiline source');
+    } finally {
+      if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor); else delete navigator.clipboard;
+    }
+  }
+
   async function runPythonChecks() {
     const runner = PT.PythonRunner;
     for (const lesson of PT.Curriculum.LESSONS) {
@@ -348,17 +552,30 @@
       const result = await runner.checkImplementation(spec, item[0]);
       assert(result.status === item[1], 'Python behavior: ' + item[0]);
     }
+    const syntax = await runner.execute('if True\n    pass');
+    assert(!syntax.ok && syntax.kind === 'syntax', 'Python reports syntax errors');
+    const runtime = await runner.execute('print(missing_name)');
+    assert(!runtime.ok && runtime.kind === 'runtime', 'Python reports runtime errors');
+    const timeout = await runner.execute('while True:\n    pass');
+    assert(!timeout.ok && timeout.kind === 'timeout', 'Python stops infinite loops');
     const output = await runner.execute('print("hello")');
     assert(output.ok && output.stdout === 'hello', 'Python captures standard output');
   }
 
   document.addEventListener('DOMContentLoaded', async function () {
+    const savedProgress = sessionStorage.getItem('pt_learning_progress_v2');
+    sessionStorage.removeItem('pt_learning_progress_v2');
     runUnitTests();
     runExerciseDomTests();
     await runCurriculumAndGeneratorTests();
     await runPythonChecks();
+    await runNotesChecks();
+    await runContentChecks();
+    await runProgressChecks();
+    await runDocumentStateChecks();
     runLosslessHighlightingAndThemeTests();
 
+    if (savedProgress === null) sessionStorage.removeItem('pt_learning_progress_v2'); else sessionStorage.setItem('pt_learning_progress_v2', savedProgress);
     const passed = results.filter(function (r) { return r.passed; }).length;
     const failed = results.filter(function (r) { return !r.passed; });
     const summaryEl = document.getElementById('test-summary');

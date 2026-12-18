@@ -163,7 +163,7 @@
       "codeBefore": "count = 0\nfor x in range(2, 7, 2):\n    count += 1",
       "question": "How many times does the loop body execute (what is the final value of count)?",
       "valueType": "number",
-      "placeholder": "e.g. 3",
+      "placeholder": "Your answer",
       "expected": 3,
       "hint": "range(2, 7, 2) starts at 2, adds 2 each time, and stops before 7: 2, 4, 6.",
       "explanation": "range(2, 7, 2) produces 2, 4, and 6 (3 values), so count is incremented 3 times to 3."
@@ -400,7 +400,7 @@
       "codeBefore": "x = 2\nwhile x < 10:\n    x *= 2",
       "question": "What is the value of x right after the while loop stops?",
       "valueType": "number",
-      "placeholder": "e.g. 16",
+      "placeholder": "Your answer",
       "expected": 16,
       "hint": "Track x: 2 -> 4 -> 8 -> 16. At 8, 8 < 10 is still True, so it multiplies once more.",
       "explanation": "When x is 8, 8 < 10 is True, so x becomes 16. Then 16 < 10 is False and the loop exits."
@@ -693,7 +693,7 @@
       "codeBefore": "total = 0\nfor i in range(1, 5):\n    if i % 2 == 0:\n        continue\n    total += i",
       "question": "What is total after the loop finishes?",
       "valueType": "number",
-      "placeholder": "e.g. 4",
+      "placeholder": "Your answer",
       "expected": 4,
       "hint": "Even numbers (2 and 4) hit continue and skip total += i. Only 1 and 3 are added.",
       "explanation": "1 and 3 are odd so they reach total += i (1 + 3 = 4). 2 and 4 are skipped by continue."
@@ -751,7 +751,7 @@
       "how": "For each outer iteration, the inner loop starts fresh from its beginning and runs to completion.",
       "when": "Use nested loops when every item in one sequence needs to be paired with every item in another.",
       "mistake": "Thinking the outer and inner loops advance together (1-to-1) instead of multiplying (outer * inner passes).",
-      "miniCode": "for row in range(2):\n    for col in range(3):\n        # runs 2 * 3 = 6 times"
+      "miniCode": "pairs = 0\nfor row in range(2):\n    for col in range(3):\n        pairs += 1"
     },
     "example": {
       "title": "Counting cells and diagonal matches in a 2x3 grid",
@@ -1240,7 +1240,7 @@
       "codeBefore": "hits = 0\nfor a in range(3):\n    for b in range(2):\n        hits += 1",
       "question": "What is the final value of hits?",
       "valueType": "number",
-      "placeholder": "e.g. 6",
+      "placeholder": "Your answer",
       "expected": 6,
       "hint": "Outer runs 3 times; for each outer pass, inner runs 2 times (3 * 2).",
       "explanation": "3 outer iterations * 2 inner iterations = 6 total increments of hits."
@@ -1373,7 +1373,7 @@
       "codeBefore": "lang = \"python\"\nch = lang[-2]",
       "question": "What character is stored in ch?",
       "valueType": "string",
-      "placeholder": "e.g. o",
+      "placeholder": "Your answer",
       "expected": "o",
       "hint": "-1 is the last character ('n'), so -2 is one position before the end.",
       "explanation": "In \"python\", index -1 is 'n' and index -2 is 'o'."
@@ -1607,7 +1607,7 @@
       "codeBefore": "text = \"ace\"\nvowels = 0\nfor i in range(len(text)):\n    if text[i] in \"aeiou\":\n        vowels += 1",
       "question": "What is the final value of vowels?",
       "valueType": "number",
-      "placeholder": "e.g. 2",
+      "placeholder": "Your answer",
       "expected": 2,
       "hint": "Check each character: 'a' (yes), 'c' (no), 'e' (yes).",
       "explanation": "'a' and 'e' are in \"aeiou\", so vowels is incremented twice to 2."
@@ -1962,7 +1962,7 @@
       "codeBefore": "s = \"hi!\"\nout = \"\"\nfor ch in s:\n    if ch != \"!\":\n        out += ch.upper()",
       "question": "What string does out hold at the end?",
       "valueType": "string",
-      "placeholder": "e.g. HI",
+      "placeholder": "Your answer",
       "expected": "HI",
       "hint": "'h' -> 'H', 'i' -> 'I', and '!' is skipped because ch != '!' is False.",
       "explanation": "'h' and 'i' are uppercased and appended; '!' is skipped, leaving \"HI\"."
@@ -2205,7 +2205,7 @@
       "codeBefore": "vals = [10, 20, 30]\nvals[0] = vals[2] - 5",
       "question": "What is the list vals after line 2 executes?",
       "valueType": "list",
-      "placeholder": "e.g. [25, 20, 30]",
+      "placeholder": "Your answer",
       "expected": [
         25,
         20,
@@ -2644,7 +2644,7 @@
       "codeBefore": "evens = []\nfor n in [1, 4, 3, 6]:\n    if n % 2 == 0:\n        evens.append(n)",
       "question": "What does evens contain after the loop?",
       "valueType": "list",
-      "placeholder": "e.g. [4, 6]",
+      "placeholder": "Your answer",
       "expected": [
         4,
         6
@@ -3287,7 +3287,7 @@
       "codeBefore": "out = []\ntotal = 0\nfor n in [2, 3, 1]:\n    total += n\n    out.append(total)",
       "question": "What does out contain at the end?",
       "valueType": "list",
-      "placeholder": "e.g. [2, 5, 6]",
+      "placeholder": "Your answer",
       "expected": [
         2,
         5,

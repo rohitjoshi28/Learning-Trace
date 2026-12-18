@@ -306,8 +306,7 @@ code {
 
 /* Conditional Navigation States */
 body.nav-state-initial .primary-nav,
-body.nav-state-initial .nav-toggle,
-body.nav-state-initial .footer-nav {
+body.nav-state-initial .nav-toggle {
   display: none;
 }
 
@@ -2077,3 +2076,36 @@ textarea.impl-code-input {
     caret-color: CanvasText;
   }
 }
+
+/* Topic navigation and reference examples */
+.primary-nav { min-width: 0; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; }
+.nav-list { width: max-content; }
+.nav-link { white-space: nowrap; }
+.footer-credit { font-size: .86rem; color: var(--text-muted); }
+.note-example { border-top: 1px solid var(--border); padding: 16px 0; }
+.note-card h3 { margin: 22px 0 8px; }
+.note-card h4 { margin: 12px 0 6px; }
+.note-card p { line-height: 1.6; }
+.note-output { background: #202521; color: #F0EDE4; padding: 12px 16px; border-radius: 6px; overflow-x: auto; white-space: pre; }
+.note-card-footer { display: flex; flex-wrap: wrap; gap: 8px; }
+.view.is-active { animation: view-appear .18s ease-out; }
+.stage-card { animation: view-appear .16s ease-out; }
+.feedback-banner, .note-output { animation: view-appear .15s ease-out; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+@keyframes view-appear { from { opacity: .75; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .view.is-active, .stage-card, .feedback-banner, .note-output { animation: none; }
+}
+
+.lesson-rows-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.lesson-row { grid-template-columns: 1fr; align-content: start; gap: 12px; }
+.lesson-row-num { text-align: left; font-size: 1.4rem; }
+.lesson-row-actions { align-self: end; }
+.modal-dialog { animation: modal-appear .16s ease-out; }
+@keyframes modal-appear { from { opacity: .6; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 720px) { .lesson-rows-list { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .modal-dialog { animation: none; } }
+
+.home-progress { margin-top: 18px; max-width: 340px; }
+.home-progress .topic-progress-label { display: block; }
+.home-progress .studio-progress-track { margin-top: 8px; background: var(--border); }

@@ -30,10 +30,17 @@
       document.body.classList.toggle('nav-state-learning', topicUnlocked);
     }
 
-    // A fresh page load starts at Home. Question history remains in localStorage.
+    // Each document starts at Home with navigation locked. Lesson progress lives separately.
     if (global.location.hash && global.location.hash !== '#home') {
-      global.history.replaceState(null, '', '#home');
+      global.history.replaceState(null, '', global.location.pathname + global.location.search + '#home');
     }
+    const skipLink = document.querySelector('.skip-link');
+    const main = document.getElementById('main-content');
+    if (skipLink && main) skipLink.addEventListener('click', function (event) {
+      event.preventDefault();
+      main.focus();
+      main.scrollIntoView();
+    });
     setTopicUnlocked(false);
 
     // Topic Selection Modal
@@ -63,12 +70,21 @@
       if (topicOptions[0]) topicOptions[0].focus();
     }
 
-    function closeModal() {
-      if (!modal) return;
-      modal.setAttribute('hidden', '');
-      document.body.classList.remove('modal-is-open');
-      document.querySelectorAll('body > header, body > main, body > footer, body > .skip-link').forEach(function (el) { el.inert = false; });
-      if (lastTriggerBtn) lastTriggerBtn.focus();
+    let closing = false;
+    function closeModal(immediate) {
+      if (!modal || closing) return;
+      function finish() {
+        modal.setAttribute('hidden', '');
+        document.body.classList.remove('modal-is-open');
+        document.querySelectorAll('body > header, body > main, body > footer, body > .skip-link').forEach(function (el) { el.inert = false; });
+        closing = false;
+        if (lastTriggerBtn) lastTriggerBtn.focus();
+      }
+      const reduced = global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (immediate === true || reduced || !modal.animate) { finish(); return; }
+      closing = true;
+      const animation = modal.animate([{opacity: 1}, {opacity: 0}], {duration: 120, easing: 'ease-out'});
+      animation.finished.then(finish, finish);
     }
 
     function selectTopicOption(slug) {
@@ -138,7 +154,7 @@
           if (!selectedTopic) return;
           const target = selectedTopic;
           setTopicUnlocked(true);
-          closeModal();
+          closeModal(true);
           global.location.hash = '#' + target;
         });
       }
@@ -146,6 +162,11 @@
 
     Navigation.init(function (route) {
       if (route.view === 'home') {
+        const summary = LessonEngine.getProgressSummary();
+        const count = document.getElementById('home-progress-count');
+        const fill = document.getElementById('home-progress-fill');
+        if (count) count.textContent = summary.completed + ' / ' + summary.total + ' lessons completed';
+        if (fill) fill.style.width = (summary.total ? summary.completed / summary.total * 100 : 0) + '%';
         setTopicUnlocked(topicUnlocked);
         document.title = 'Python Trace — The Execution Studio';
       } else if (route.view === 'curriculum') {

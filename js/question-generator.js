@@ -20,6 +20,7 @@
   }
 
   let storageAvailable = true;
+  let instanceSequence = 0;
 
   function readHistory() {
     if (!storageAvailable) return { loops: memoryHistory.loops.slice(), strings: memoryHistory.strings.slice(), lists: memoryHistory.lists.slice() };
@@ -97,13 +98,13 @@
             makeStep(2, 2, 'hits = 0', {n: n}, {n: n, hits: 0}, 'Start the counter at zero.', true),
             makeStep(3, 3, 'while n > 0:', {n: n, hits: 0}, {n: n, hits: 0}, 'The condition is false immediately, so the body is skipped.', false)
           ],
-          predictionTask: {prompt: 'What is hits when the condition is tested?', targetVar: 'hits', valueType: 'number', placeholder: 'e.g. 0', checkpoints: [{label: 'At loop exit', step: 3}]}
+          predictionTask: {prompt: 'What is hits when the condition is tested?', targetVar: 'hits', valueType: 'number', placeholder: 'Your answer', checkpoints: [{label: 'At loop exit', step: 3}]}
         };
       }
     },
     {
       id: 'tpl-strings-boundary', topicSlug: 'strings', topic: 'Strings',
-      lessonId: 'strings-indexing', difficulty: 'Medium', title: 'Read both ends of a string',
+      lessonId: 'strings-iteration', difficulty: 'Medium', title: 'Read both ends of a string',
       generate: function () {
         const word = pickRandom(['loop', 'code', 'list']);
         const first = word[0], last = word[word.length - 1];
@@ -117,7 +118,7 @@
             makeStep(1, 1, 'word = "' + word + '"', {}, {word: word}, 'Assign the word.', true),
             makeStep(2, 2, 'pair = word[-1] + word[0]', {word: word}, {word: word, pair: last + first}, 'Read the last character, then the first, and join them in that order.', false)
           ],
-          predictionTask: {prompt: 'What is pair after the assignment?', targetVar: 'pair', valueType: 'string', placeholder: 'e.g. ab', checkpoints: [{label: 'After joining', step: 2}]}
+          predictionTask: {prompt: 'What is pair after the assignment?', targetVar: 'pair', valueType: 'string', placeholder: 'Your answer', checkpoints: [{label: 'After joining', step: 2}]}
         };
       }
     },
@@ -138,7 +139,7 @@
             makeStep(3, 3, 'items[0] = items[1]', {items: [a,b], saved: a}, {items: [b,b], saved: a}, 'Replace index 0 with the value at index 1.', true),
             makeStep(4, 4, 'items[1] = saved', {items: [b,b], saved: a}, {items: [b,a], saved: a}, 'Restore the saved value at index 1.', false)
           ],
-          predictionTask: {prompt: 'What does items contain after each replacement?', targetVar: 'items', valueType: 'list', placeholder: 'e.g. [2, 2]', checkpoints: [{label: 'First replacement', step: 3}, {label: 'Second replacement', step: 4}]}
+          predictionTask: {prompt: 'What does items contain after each replacement?', targetVar: 'items', valueType: 'list', placeholder: 'Your answer', checkpoints: [{label: 'First replacement', step: 3}, {label: 'Second replacement', step: 4}]}
         };
       }
     },
@@ -192,7 +193,7 @@
             prompt: 'What will total equal after each step of i?',
             targetVar: 'total',
             valueType: 'number',
-            placeholder: 'e.g. ' + start,
+            placeholder: 'Your answer',
             checkpoints: checkpoints
           }
         };
@@ -245,7 +246,7 @@
             prompt: 'What will total equal after each iteration?',
             targetVar: 'total',
             valueType: 'number',
-            placeholder: 'e.g. ' + (initTotal + start),
+            placeholder: 'Your answer',
             checkpoints: checkpoints
           }
         };
@@ -295,7 +296,7 @@
             prompt: 'What will n equal after each subtraction?',
             targetVar: 'n',
             valueType: 'number',
-            placeholder: 'e.g. ' + (startN - dec),
+            placeholder: 'Your answer',
             checkpoints: checkpoints
           }
         };
@@ -358,7 +359,7 @@
             prompt: 'What is total at each point in the loop?',
             targetVar: 'total',
             valueType: 'number',
-            placeholder: 'e.g. 1',
+            placeholder: 'Your answer',
             checkpoints: checkpoints
           }
         };
@@ -417,7 +418,7 @@
             prompt: 'What is hits at the end of each outer row r?',
             targetVar: 'hits',
             valueType: 'number',
-            placeholder: 'e.g. 1',
+            placeholder: 'Your answer',
             checkpoints: checkpoints
           }
         };
@@ -469,7 +470,7 @@
             prompt: 'What string does rev hold after each step?',
             targetVar: 'rev',
             valueType: 'string',
-            placeholder: 'e.g. ' + word[word.length - 1],
+            placeholder: 'Your answer',
             checkpoints: checkpoints
           }
         };
@@ -522,7 +523,7 @@
             prompt: 'What string does out hold after each character?',
             targetVar: 'out',
             valueType: 'string',
-            placeholder: 'e.g. ' + word[0],
+            placeholder: 'Your answer',
             checkpoints: checkpoints
           }
         };
@@ -532,7 +533,7 @@
       id: 'tpl-strings-index-count',
       topicSlug: 'strings',
       topic: 'Strings',
-      lessonId: 'strings-indexing',
+      lessonId: 'strings-iteration',
       difficulty: 'Medium',
       title: 'Indexing and Vowel Counter',
       generate: function () {
@@ -578,7 +579,7 @@
             prompt: 'What does vowels equal after checking each index i?',
             targetVar: 'vowels',
             valueType: 'number',
-            placeholder: 'e.g. 0',
+            placeholder: 'Your answer',
             checkpoints: checkpoints
           }
         };
@@ -633,7 +634,7 @@
             prompt: 'What string does result hold after each character?',
             targetVar: 'result',
             valueType: 'string',
-            placeholder: 'e.g. ' + raw[0],
+            placeholder: 'Your answer',
             checkpoints: checkpoints
           }
         };
@@ -690,7 +691,7 @@
             prompt: 'What does total equal after checking each element x?',
             targetVar: 'total',
             valueType: 'number',
-            placeholder: 'e.g. ' + nums[0],
+            placeholder: 'Your answer',
             checkpoints: checkpoints
           }
         };
@@ -740,7 +741,7 @@
             prompt: 'What does the list nums contain after each index i?',
             targetVar: 'nums',
             valueType: 'list',
-            placeholder: 'e.g. ' + JSON.stringify(nums),
+            placeholder: 'Your answer',
             checkpoints: checkpoints
           }
         };
@@ -796,7 +797,7 @@
             prompt: 'What does passing contain after each score s?',
             targetVar: 'passing',
             valueType: 'list',
-            placeholder: 'e.g. [' + scores[0] + ']',
+            placeholder: 'Your answer',
             checkpoints: checkpoints
           }
         };
@@ -857,7 +858,7 @@
             prompt: 'What does running contain after each price p?',
             targetVar: 'running',
             valueType: 'list',
-            placeholder: 'e.g. []',
+            placeholder: 'Your answer',
             checkpoints: checkpoints
           }
         };
@@ -897,18 +898,27 @@
    * Generates a fresh question for a given topicSlug (and optional lessonId / difficulty),
    * avoiding immediate and recent repeats for that scope.
    */
-  function generateQuestion(options) {
+  function eligibleTemplates(options) {
     const opts = options || {};
-    const eligible = TEMPLATES.filter(function (tpl) {
+    const lessons = global.PythonTrace.Curriculum ? global.PythonTrace.Curriculum.LESSONS : [];
+    const order = lessons.findIndex(function (l) { return l.id === opts.lessonId; });
+    return TEMPLATES.filter(function (tpl) {
       if (opts.topicSlug && tpl.topicSlug !== opts.topicSlug) return false;
-      if (opts.lessonId && tpl.lessonId !== opts.lessonId) return false;
+      if (opts.lessonId) {
+        if (opts.throughLesson && order >= 0) {
+          const index = lessons.findIndex(function (l) { return l.id === tpl.lessonId; });
+          if (index < 0 || index > order) return false;
+        } else if (tpl.lessonId !== opts.lessonId) return false;
+      }
       if (opts.difficulty && opts.difficulty !== 'All' && tpl.difficulty !== opts.difficulty) return false;
       return true;
     });
+  }
 
-    const pool = eligible.length ? eligible : TEMPLATES.filter(function (tpl) {
-      return !opts.topicSlug || tpl.topicSlug === opts.topicSlug;
-    });
+  function generateQuestion(options) {
+    const opts = options || {};
+    const eligible = eligibleTemplates(opts);
+    const pool = eligible.length ? eligible : eligibleTemplates(Object.assign({}, opts, { difficulty: 'All' }));
 
     if (!pool.length) return null;
     const key = topicKey(opts.topicSlug || pool[0].topicSlug);
@@ -935,7 +945,11 @@
         history[key].push(tpl.id);
       }
     }
-    if (candidate) writeHistory(history);
+    if (candidate) {
+      candidate.instanceId = Date.now().toString(36) + '-' + (++instanceSequence).toString(36) + '-' + Math.random().toString(36).slice(2);
+      candidate.predictionTask.placeholder = 'Your answer';
+      writeHistory(history);
+    }
 
     return candidate;
   }
@@ -943,6 +957,7 @@
   global.PythonTrace = global.PythonTrace || {};
   global.PythonTrace.QuestionGenerator = {
     TEMPLATES: TEMPLATES,
+    eligibleTemplates: eligibleTemplates,
     generateQuestion: generateQuestion,
     validateQuestion: validateQuestion
   };

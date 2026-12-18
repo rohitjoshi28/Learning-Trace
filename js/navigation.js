@@ -61,6 +61,12 @@
       const key = link.getAttribute('data-nav');
       if (key === activeKey) {
         link.setAttribute('aria-current', 'page');
+        const nav = link.closest('.primary-nav');
+        if (nav) {
+          const item = link.getBoundingClientRect(), bounds = nav.getBoundingClientRect();
+          if (item.left < bounds.left) nav.scrollLeft -= bounds.left - item.left + 8;
+          else if (item.right > bounds.right) nav.scrollLeft += item.right - bounds.right + 8;
+        }
       } else {
         link.removeAttribute('aria-current');
       }
@@ -82,6 +88,16 @@
   }
 
   function initNavigation(onRouteChange) {
+    const scrollNav = document.getElementById('primary-nav');
+    if (scrollNav) scrollNav.addEventListener('wheel', function (event) {
+      if (scrollNav.scrollWidth <= scrollNav.clientWidth || event.deltaX || !event.deltaY) return;
+      const atStart = scrollNav.scrollLeft <= 0;
+      const atEnd = scrollNav.scrollLeft + scrollNav.clientWidth >= scrollNav.scrollWidth - 1;
+      if ((event.deltaY < 0 && !atStart) || (event.deltaY > 0 && !atEnd)) {
+        event.preventDefault();
+        scrollNav.scrollLeft += event.deltaY;
+      }
+    }, { passive: false });
     const navToggle = document.getElementById('nav-toggle');
     const primaryNav = document.getElementById('primary-nav');
 

@@ -72,37 +72,41 @@
 
     const notesHtml = notesList.map(function (note) {
       const catObj = categories.find(function (c) { return c.slug === note.categorySlug; });
-      const pointsHtml = (note.points || []).map(function (pt) {
-        return '<li>' + escapeHtml(pt) + '</li>';
-      }).join('');
-      const mistakesHtml = '<h3>Common mistakes</h3><ul class="objectives-list">' +
-        (note.mistakes || []).map(function (m) { return '<li>' + escapeHtml(m) + '</li>'; }).join('') + '</ul>';
-      const codeHtml = note.code && ExercisesUI
-        ? '<div style="margin:14px 0;">' + ExercisesUI.renderCodeBlock(note.code, 'notes_example.py', null, null) + '</div>'
-        : '';
+      const guide = PT.NoteGuides && PT.NoteGuides[note.categorySlug];
+      if (!guide) return '';
+      function list(items) {
+        return '<ul class="objectives-list">' + items.map(function (item) {
+          return '<li>' + escapeHtml(item) + '</li>';
+        }).join('') + '</ul>';
+      }
+      function exampleHtml(example) {
+        return '<section class="note-example"><h3>' + escapeHtml(example.title) + '</h3>' +
+          '<p>' + escapeHtml(example.use) + '</p>' +
+          ExercisesUI.renderCodeBlock(example.code, 'example.py', null, null) +
+          '<h4>Expected Output</h4><pre class="note-output">' + escapeHtml(example.output) + '</pre>' +
+          '<h4>Trace the steps</h4>' + list(example.steps) + '</section>';
+      }
+      const basics = (guide.basics || []).map(exampleHtml).join('');
+      const examples = guide.examples.map(exampleHtml).join('');
       const lessonLink = (note.lessonLinks || []).map(function (link) {
         return '<a href="#' + escapeHtml(link.href) + '" class="btn btn-secondary btn-sm" data-nav="' +
           escapeHtml(link.href) + '">' + escapeHtml(link.label) + ' &rarr;</a>';
       }).join(' ');
-      return (
-        '<article class="note-card" id="' + escapeHtml(note.id) + '">' +
-        '<div class="note-card-head">' +
-        '<span class="meta-text">' + escapeHtml(catObj ? catObj.name : '') + '</span>' +
-        '</div>' +
-        '<h2 class="note-card-title">' + escapeHtml(note.title) + '</h2>' +
-        '<p class="section-desc">' + escapeHtml(note.summary) + '</p>' +
-        '<p class="section-desc">' + escapeHtml(note.concept || '') + '</p>' +
-        '<h3>Syntax</h3>' +
-        (note.syntax && ExercisesUI ? ExercisesUI.renderCodeBlock(note.syntax, 'syntax.py', null, null) : '') +
-        '<h3>Example</h3>' + codeHtml +
-        '<h3>Important rules</h3><ul class="objectives-list">' +
-        (note.rules || []).map(function (rule) { return '<li>' + escapeHtml(rule) + '</li>'; }).join('') +
-        '</ul><h3>Key points</h3>' +
-        (pointsHtml ? '<ul class="objectives-list">' + pointsHtml + '</ul>' : '') +
-        mistakesHtml +
-        (lessonLink ? '<div class="note-card-footer">' + lessonLink + '</div>' : '') +
-        '</article>'
-      );
+      return '<article class="note-card" id="' + escapeHtml(note.id) + '">' +
+        '<p class="eyebrow">Topic notes</p><h2 class="note-card-title">' + escapeHtml(note.title) + '</h2>' +
+        '<h3>Fundamentals</h3><p>' + escapeHtml(note.summary) + '</p><p>' + escapeHtml(guide.fundamentals) + '</p>' +
+        '<h3>Syntax</h3><p>' + escapeHtml(guide.syntax) + '</p>' +
+        ExercisesUI.renderCodeBlock(note.syntax, 'syntax_reference.py', null, null) + basics +
+        '<h3>How it works</h3><p>' + escapeHtml(guide.principle) + '</p><p>' + escapeHtml(note.concept) + '</p>' +
+        '<h3>Try reading this example</h3>' + ExercisesUI.renderCodeBlock(note.code, 'topic_example.py', null, null) +
+        '<h4>Expected Output</h4><pre class="note-output">' + escapeHtml(note.output) + '</pre>' +
+        '<h3>Practical examples</h3>' + examples +
+        '<h3>Variations and rules</h3><p>' + escapeHtml(guide.variations) + '</p>' + list(note.rules || []) +
+        '<h3>Edge cases</h3><p>' + escapeHtml(guide.edge) + '</p>' +
+        '<h3>Common mistakes</h3>' + list(note.mistakes || []) +
+        '<h3>Key points</h3>' + list(note.points || []) +
+        '<h3>Revision</h3>' + list(guide.revision) +
+        '<div class="note-card-footer">' + lessonLink + '</div></article>';
     }).join('');
 
     container.innerHTML =

@@ -197,7 +197,7 @@
       "prompt": "What will be the value of total after each iteration?",
       "targetVar": "total",
       "valueType": "number",
-      "placeholder": "e.g. 1",
+      "placeholder": "Your answer",
       "checkpoints": [
         {
           "label": "Iteration 1 (i = 1)",
@@ -420,7 +420,7 @@
       "prompt": "What will be the value of n after each subtraction?",
       "targetVar": "n",
       "valueType": "number",
-      "placeholder": "e.g. 3",
+      "placeholder": "Your answer",
       "checkpoints": [
         {
           "label": "Iteration 1",
@@ -813,7 +813,7 @@
       "prompt": "What will be the value of even_sum after checking each num?",
       "targetVar": "even_sum",
       "valueType": "number",
-      "placeholder": "e.g. 2",
+      "placeholder": "Your answer",
       "checkpoints": [
         {
           "label": "After num = 1",
@@ -1369,7 +1369,7 @@
       "prompt": "What will be the value of diag at each checkpoint?",
       "targetVar": "diag",
       "valueType": "number",
-      "placeholder": "e.g. 1",
+      "placeholder": "Your answer",
       "checkpoints": [
         {
           "label": "row = 0, col = 0",
@@ -1595,7 +1595,7 @@
       "prompt": "What will reversed_word hold after each character?",
       "targetVar": "reversed_word",
       "valueType": "string",
-      "placeholder": "e.g. c",
+      "placeholder": "Your answer",
       "checkpoints": [
         {
           "label": "After ch = 'c'",
@@ -2010,7 +2010,7 @@
       "prompt": "What will vowels equal after checking each index i?",
       "targetVar": "vowels",
       "valueType": "number",
-      "placeholder": "e.g. 0",
+      "placeholder": "Your answer",
       "checkpoints": [
         {
           "label": "i = 0 ('t')",
@@ -2360,7 +2360,7 @@
       "prompt": "What will result hold after each character of raw?",
       "targetVar": "result",
       "valueType": "string",
-      "placeholder": "e.g. a*",
+      "placeholder": "Your answer",
       "checkpoints": [
         {
           "label": "After ch = 'a'",
@@ -2799,7 +2799,7 @@
       "prompt": "What will the list passing contain after each score?",
       "targetVar": "passing",
       "valueType": "list",
-      "placeholder": "e.g. [12]",
+      "placeholder": "Your answer",
       "checkpoints": [
         {
           "label": "After s = 12",
@@ -3026,7 +3026,7 @@
       "prompt": "What will the list nums contain after each index i?",
       "targetVar": "nums",
       "valueType": "list",
-      "placeholder": "e.g. [2, 5, 6]",
+      "placeholder": "Your answer",
       "checkpoints": [
         {
           "label": "After i = 0",
@@ -3664,7 +3664,7 @@
       "prompt": "What will the list running contain after each price p?",
       "targetVar": "running",
       "valueType": "list",
-      "placeholder": "e.g. [8]",
+      "placeholder": "Your answer",
       "checkpoints": [
         {
           "label": "After p = 3 (total = 3)",

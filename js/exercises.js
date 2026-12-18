@@ -246,27 +246,24 @@
     );
   }
 
-  function bindCopyButtons(container, rawCode) {
-    container.querySelectorAll('[data-copy-code]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        if (!navigator.clipboard) {
-          btn.textContent = 'Unavailable';
-          return;
-        }
-        navigator.clipboard.writeText(rawCode).then(
-          function () {
-            btn.textContent = 'Copied';
-            setTimeout(function () {
-              btn.textContent = 'Copy';
-            }, 1500);
-          },
-          function () {
-            btn.textContent = 'Copy failed';
-          }
-        );
-      });
-    });
-  }
+  // Code blocks are also rendered by lessons and Notes after navigation.
+  document.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-copy-code]');
+    if (!button) return;
+    const block = button.closest('.code-block');
+    if (!block) return;
+    const code = Array.from(block.querySelectorAll('.line-text')).map(function (line) {
+      return line.textContent;
+    }).join('\n');
+    if (!navigator.clipboard) {
+      button.textContent = 'Unavailable';
+      return;
+    }
+    navigator.clipboard.writeText(code).then(function () {
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = 'Copy'; }, 1500);
+    }, function () { button.textContent = 'Copy failed'; });
+  });
 
   function renderStepChanges(step, trackedVariables) {
     const changes = Evaluator.getStepChanges(step, trackedVariables);
@@ -345,7 +342,7 @@
               '<td>' +
               '<input type="text" class="prediction-input" data-cp-idx="' + idx + '" ' +
               'value="' + escapeHtml(state.userInputs[idx]) + '" ' +
-              'placeholder="' + escapeHtml(pt.placeholder) + '" ' +
+              'placeholder="' + escapeHtml('Your answer') + '" ' +
               'aria-label="Prediction for ' + escapeHtml(cp.label) + '" autocomplete="off">' +
               '</td>' +
               '</tr>'
@@ -534,7 +531,6 @@
         traceReviewHtml +
         '</div>';
 
-      bindCopyButtons(container, ex.code);
 
       if (!state.submitted) {
         container.querySelectorAll('.prediction-input').forEach(function (input) {
