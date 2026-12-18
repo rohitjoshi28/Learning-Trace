@@ -168,38 +168,38 @@
         if (count) count.textContent = summary.completed + ' / ' + summary.total + ' lessons completed';
         if (fill) fill.style.width = (summary.total ? summary.completed / summary.total * 100 : 0) + '%';
         setTopicUnlocked(topicUnlocked);
-        document.title = 'Python Trace — The Execution Studio';
+        document.title = 'Learning Trace by Rohit Joshi';
       } else if (route.view === 'curriculum') {
         setTopicUnlocked(true);
         if (typeof LessonEngine.renderCurriculumExplorer === 'function') {
           LessonEngine.renderCurriculumExplorer(curriculumContentEl);
         }
-        document.title = 'Curriculum — Python Trace';
+        document.title = 'Curriculum — Learning Trace by Rohit Joshi';
       } else if (route.view === 'notes') {
         setTopicUnlocked(true);
         if (PT.NotesUI && typeof PT.NotesUI.renderNotesView === 'function') {
           PT.NotesUI.renderNotesView(notesContentEl, route);
         }
-        document.title = (route.mode === 'pdf' ? 'Full Python Notes PDF' : 'Notes') + ' — Python Trace';
+        document.title = (route.mode === 'pdf' ? 'Full Python Notes PDF' : 'Notes') + ' — Learning Trace by Rohit Joshi';
       } else if (route.view === 'topic') {
         setTopicUnlocked(true);
         LessonEngine.renderTopicCurriculum(topicContentEl, route.topicSlug);
         const label = route.topicSlug.charAt(0).toUpperCase() + route.topicSlug.slice(1);
-        document.title = 'Python ' + label + ' — Python Trace';
+        document.title = 'Python ' + label + ' — Learning Trace by Rohit Joshi';
       } else if (route.view === 'lesson') {
         setTopicUnlocked(true);
         LessonEngine.renderLesson(lessonContentEl, route.topicSlug, route.lessonId, route.stage);
         const lessonObj = PT.Curriculum && PT.Curriculum.LESSONS.find(function (l) {
           return l.topicSlug === route.topicSlug && l.id === route.lessonId;
         });
-        document.title = (lessonObj ? lessonObj.title : 'Lesson') + ' — Python Trace';
+        document.title = (lessonObj ? lessonObj.title : 'Lesson') + ' — Learning Trace by Rohit Joshi';
       } else if (route.view === 'exercise') {
         setTopicUnlocked(true);
         ExercisesUI.renderExerciseDetail(exerciseDetailEl, route.exerciseId);
         const ex = Data.EXERCISES.find(function (e) {
           return e.id === route.exerciseId;
         });
-        document.title = (ex ? '#' + ex.number + ' ' + ex.title : 'Exercise Not Found') + ' — Python Trace';
+        document.title = (ex ? '#' + ex.number + ' ' + ex.title : 'Exercise Not Found') + ' — Learning Trace by Rohit Joshi';
       }
     });
   });
