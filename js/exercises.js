@@ -315,11 +315,18 @@
     const opts = options || {};
     const pt = ex.predictionTask;
 
+    const saved = opts.initialSubmission;
+    const restored = saved && saved.instanceId && saved.instanceId === ex.instanceId &&
+      Array.isArray(saved.inputs) && saved.inputs.length === pt.checkpoints.length
+      ? Evaluator.evaluateExercise(ex, saved.inputs) : null;
+    const previous = restored && restored.status === 'evaluated' ? restored : null;
     const state = {
-      submitted: false,
-      userInputs: pt.checkpoints.map(function () { return ''; }),
-      evaluation: null,
-      activeTraceIdx: 0
+      submitted: Boolean(previous && !saved.retrying),
+      userInputs: previous && !saved.retrying ? saved.inputs.slice() : pt.checkpoints.map(function () { return ''; }),
+      evaluation: previous,
+      hintShown: false,
+      traceVisible: true,
+      activeTraceIdx: previous && previous.firstError ? previous.firstError.step - 1 : 0
     };
 
     function render() {
@@ -415,7 +422,7 @@
       }
 
       let traceReviewHtml = '';
-      if (state.submitted) {
+      if (state.submitted && state.traceVisible) {
         const step = ex.trace[state.activeTraceIdx];
         const varCols = ex.trackedVariables
           .map(function (v) {
@@ -496,10 +503,12 @@
         ? '<div class="prediction-actions">' +
           '<button type="submit" class="btn btn-primary">Submit Predictions</button>' +
           '<button type="button" class="btn btn-secondary" data-clear-inputs>Clear</button>' +
+          '<button type="button" class="btn btn-secondary" data-challenge-hint>' + (state.hintShown ? 'Hide hint' : 'Show hint') + '</button>' +
           '</div>' +
           '<p class="form-error-msg" data-form-error role="alert" hidden></p>'
         : '<div class="prediction-actions">' +
-          '<button type="button" class="btn btn-primary" data-retry-exercise>Retry Exercise</button>' +
+          '<button type="button" class="btn btn-primary" data-retry-exercise>Try Again</button>' +
+          '<button type="button" class="btn btn-secondary" data-toggle-trace>' + (state.traceVisible ? 'Hide trace' : 'Reveal trace') + '</button>' +
           '</div>';
 
       container.innerHTML =
@@ -508,7 +517,7 @@
         '<div class="badge-row">' +
         '<span class="badge badge-topic">' + escapeHtml(ex.topic) + '</span>' +
         '<span class="badge ' + difficultyClass(ex.difficulty) + '">' + escapeHtml(ex.difficulty) + '</span>' +
-        '<span class="meta-text">Exercise #' + ex.number + '</span>' +
+        '<span class="meta-text">' + (ex.number != null ? 'Exercise #' + escapeHtml(ex.number) : 'Challenge') + '</span>' +
         '</div>' +
         '<' + headingTag + ' id="' + headingId + '" class="' + headingClass + '">' + escapeHtml(ex.title) + '</' + headingTag + '>' +
         '<p class="lab-desc">' + escapeHtml(ex.description) + '</p>' +
@@ -526,6 +535,8 @@
         '<div class="panel-card lab-predict-col">' +
         '<h3 class="panel-heading">' + escapeHtml(pt.prompt) + '</h3>' +
         (!state.submitted ? renderAnswerFormat(pt.valueType, ex.trace[pt.checkpoints[0].step - 1].after[pt.targetVar]) : '') +
+        (!state.submitted && state.evaluation ? '<p class="meta-text">Previous attempt · ' + (state.evaluation.allCorrect ? 'Correct' : 'Incorrect') + '</p>' : '') +
+        (!state.submitted && state.hintShown ? '<div class="notice-box"><strong>Hint:</strong> Trace the code one line at a time. Record ' + escapeHtml(pt.targetVar) + ' at each checkpoint.</div>' : '') +
         '<form class="prediction-form" data-prediction-form novalidate>' +
         '<div class="trace-table-wrap">' +
         '<table class="trace-table">' +
@@ -544,6 +555,8 @@
 
 
       if (!state.submitted) {
+        const hint = container.querySelector('[data-challenge-hint]');
+        if (hint) hint.addEventListener('click', function () { state.hintShown = !state.hintShown; render(); });
         container.querySelectorAll('.prediction-input').forEach(function (input) {
           input.addEventListener('input', function () {
             const idx = Number(input.getAttribute('data-cp-idx'));
@@ -579,8 +592,10 @@
               if (targetInput) targetInput.focus();
               return;
             }
+            if (state.submitted) return;
             if (evaluation.status === 'evaluated') {
               state.evaluation = evaluation;
+              state.traceVisible = true;
               state.submitted = true;
               state.activeTraceIdx = evaluation.firstError ? evaluation.firstError.step - 1 : 0;
               if (typeof opts.onEvaluate === 'function') {
@@ -591,13 +606,16 @@
           });
         }
       } else {
+        const toggleTrace = container.querySelector('[data-toggle-trace]');
+        if (toggleTrace) toggleTrace.addEventListener('click', function () { state.traceVisible = !state.traceVisible; render(); });
         const retryBtn = container.querySelector('[data-retry-exercise]');
         if (retryBtn) {
           retryBtn.addEventListener('click', function () {
             state.submitted = false;
             state.userInputs = pt.checkpoints.map(function () { return ''; });
-            state.evaluation = null;
+            state.hintShown = false;
             state.activeTraceIdx = 0;
+            if (typeof opts.onRetry === 'function') opts.onRetry(ex);
             render();
             const firstInput = container.querySelector('.prediction-input');
             if (firstInput) firstInput.focus();

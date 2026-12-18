@@ -274,9 +274,10 @@
       progress: progress,
       guidedRevealed: false,
       exampleStepIdx: 0,
-      guidedInput: '',
+      guidedInput: progress.guidedSubmission && !progress.guidedSubmission.retrying ? progress.guidedSubmission.answer : '',
       guidedHintShown: false,
-      guidedResult: null,
+      guidedResult: progress.guidedSubmission ? Object.assign({}, progress.guidedSubmission) : null,
+      guidedRetrying: Boolean(progress.guidedSubmission && progress.guidedSubmission.retrying),
       implCode: lesson.implement.starterBefore + '\n',
       implBusy: false,
       implHintShown: false,
@@ -284,6 +285,7 @@
       implSolutionShown: false,
       challengeDiff: progress.challengeDifficulty || 'All',
       currentChallenge: progress.challengeQuestion || null,
+      challengeNotice: '',
       revisionChallenge: null,
       revisionInput: '',
       revisionResult: null,
@@ -389,9 +391,12 @@
 
     function renderGuidedStage() {
       const g = lesson.guided;
+      const locked = Boolean(state.guidedResult && !state.guidedResult.validation && !state.guidedRetrying);
       let feedback = '';
       if (state.guidedResult) {
-        feedback = state.guidedResult.correct
+        feedback = state.guidedRetrying
+          ? '<p class="meta-text">Previous attempt · ' + (state.guidedResult.correct ? 'Correct' : 'Incorrect') + '</p>'
+          : state.guidedResult.correct
           ? '<div class="feedback-banner is-success" role="status"><p class="feedback-title">Correct</p><p class="feedback-body">' + escapeHtml(g.explanation) + '</p></div>'
           : '<div class="feedback-banner is-error" role="status"><p class="feedback-title">Incorrect</p><p class="feedback-body">' + escapeHtml(state.guidedResult.message) + (state.guidedRevealed ? ' ' + escapeHtml(g.explanation) : '') + '</p></div>';
       }
@@ -410,11 +415,12 @@
         '<form data-guided-form novalidate>' +
         '<label for="guided-input" class="panel-heading" style="display:block;">' + escapeHtml(g.question) + '</label>' +
         ExercisesUI.renderAnswerFormat(g.valueType, g.expected) +
-        '<input id="guided-input" type="text" class="prediction-input" value="' + escapeHtml(state.guidedInput) + '" placeholder="' + escapeHtml('Your answer') + '" autocomplete="off">' +
+        '<input id="guided-input" type="text" class="prediction-input" value="' + escapeHtml(state.guidedInput) + '" ' + (locked ? 'readonly ' : '') + 'placeholder="' + escapeHtml('Your answer') + '" autocomplete="off">' +
+        (locked ? '<p class="meta-text">Submitted answer · <code>' + escapeHtml(state.guidedResult.answer) + '</code></p>' : '') +
         '<div class="prediction-actions">' +
-        '<button type="submit" class="btn btn-primary">Check Answer</button>' +
+        (!locked ? '<button type="submit" class="btn btn-primary">Check Answer</button>' : '') +
         '<button type="button" class="btn btn-secondary" data-guided-hint>Hint</button>' +
-        (state.guidedResult ? '<button type="button" class="btn btn-secondary" data-guided-retry>Retry</button>' : '') +
+        (locked ? '<button type="button" class="btn btn-secondary" data-guided-retry>Try Again</button>' : '') +
         '</div>' +
         '</form>' +
         hintBox +
@@ -462,7 +468,19 @@
 
     function startChallenge() {
       if (!QGen) return;
-      const next = QGen.generateQuestion({ topicSlug: topicSlug, lessonId: lessonId, throughLesson: true, difficulty: state.challengeDiff });
+      let next = null;
+      for (let attempt = 0; attempt < 12; attempt++) {
+        const candidate = QGen.generateQuestion({ topicSlug: topicSlug, lessonId: lessonId, throughLesson: true, difficulty: state.challengeDiff });
+        if (!candidate) break;
+        if (!state.currentChallenge || (candidate.signature !== state.currentChallenge.signature &&
+            candidate.code !== state.currentChallenge.code)) { next = candidate; break; }
+      }
+      if (!next) {
+        state.challengeNotice = 'A different question could not be generated. Try another difficulty.';
+        state.challengeDiff = progress.challengeDifficulty || 'All';
+        return false;
+      }
+      state.challengeNotice = '';
       state.currentChallenge = next;
       state.revisionChallenge = null;
       state.revisionInput = '';
@@ -471,11 +489,13 @@
       state.performance.challengeCorrectRuns = 0;
       state.performance.challengeMistakes = [];
       progress.challengeQuestion = next;
+      progress.challengeSubmission = null;
       progress.challengeId = next ? next.instanceId : null;
       progress.challengeDifficulty = state.challengeDiff;
       progress.challengeSubmitted = false;
       progress.challengeCorrect = false;
       saveProgress(lessonId, progress);
+      return true;
     }
 
     function ensureChallenge() {
@@ -497,7 +517,8 @@
         '<div class="challenge-toolbar">' +
         '<div class="filter-group"><span class="filter-label">Difficulty:</span>' + diffBtns + '</div>' +
         '</div>' +
-        '<div id="lesson-challenge-mount"></div>' +
+        (state.challengeNotice ? '<p class="notice-box" role="status">' + escapeHtml(state.challengeNotice) + '</p>' : '') +
+        (state.currentChallenge ? '<div id="lesson-challenge-mount"></div>' : '<p class="notice-box">No challenge is available. Select New Question Variation to try again.</p>') +
         '<div class="challenge-variation-action">' +
         '<span>Practise with another version of this challenge.</span>' +
         '<button type="button" class="btn btn-primary" data-new-variation>New Question Variation</button>' +
@@ -742,7 +763,11 @@
       if (guidedRetryBtn) {
         guidedRetryBtn.addEventListener('click', function () {
           state.guidedInput = '';
-          state.guidedResult = null;
+          state.guidedRetrying = true;
+          if (progress.guidedSubmission) {
+            progress.guidedSubmission.retrying = true;
+            saveProgress(lessonId, { guidedSubmission: progress.guidedSubmission });
+          }
           render();
         });
       }
@@ -755,10 +780,11 @@
       if (guidedForm) {
         guidedForm.addEventListener('submit', function (e) {
           e.preventDefault();
+          if (state.guidedResult && !state.guidedResult.validation && !state.guidedRetrying) return;
           const g = lesson.guided;
           const parsed = Evaluator.parsePrediction(state.guidedInput, g.valueType);
           if (!state.guidedInput.trim()) {
-            state.guidedResult = { correct: false, message: 'Enter an answer using the format shown above.' };
+            state.guidedResult = { correct: false, validation: true, message: 'Enter an answer using the format shown above.' };
             render();
             return;
           }
@@ -777,6 +803,10 @@
             state.guidedResult = { correct: false, message: msg };
             state.performance.guidedMistakes.push({ answer: state.guidedInput.trim(), expected: g.expected, message: g.explanation });
           }
+          state.guidedResult.answer = state.guidedInput;
+          state.guidedRetrying = false;
+          progress.guidedSubmission = Object.assign({}, state.guidedResult, { retrying: false });
+          saveProgress(lessonId, { guidedSubmission: progress.guidedSubmission, guidedCorrect: Boolean(progress.guidedCorrect) });
           render();
         });
       }
@@ -936,18 +966,30 @@
           ExercisesUI.mountInteractiveLab(mountEl, state.currentChallenge, {
             headingLevel: 'h2',
             headingId: 'challenge-heading',
+            initialSubmission: progress.challengeSubmission,
+            onRetry: function () {
+              if (!progress.challengeSubmission || progress.challengeSubmission.instanceId !== state.currentChallenge.instanceId) return;
+              progress.challengeSubmission.retrying = true;
+              saveProgress(lessonId, { challengeSubmission: progress.challengeSubmission });
+            },
             onEvaluate: function (evaluation) {
-              if (!state.currentChallenge || progress.challengeId !== state.currentChallenge.instanceId ||
-                  !evaluation.results.every(function (r) { return r.validInput; })) return;
+              if (!state.currentChallenge || progress.challengeId !== state.currentChallenge.instanceId) return;
+              progress.challengeSubmission = {
+                instanceId: state.currentChallenge.instanceId,
+                inputs: evaluation.results.map(function (r) { return r.rawInput; }),
+                retrying: false
+              };
+              const valid = evaluation.results.every(function (r) { return r.validInput; });
               state.performance.challengeAttempts += 1;
-              progress.challengeSubmitted = true;
-              if (evaluation.allCorrect) {
+              progress.challengeSubmitted = valid;
+              progress.challengeCorrect = valid && evaluation.allCorrect;
+              if (valid && evaluation.allCorrect) {
                 progress.challengeCorrect = true;
                 progress.challengeEarned = true;
               }
               saveProgress(lessonId, progress);
               container.querySelectorAll('[data-stage="review"], [data-review-next]').forEach(function (el) {
-                el.disabled = false;
+                el.disabled = !valid;
               });
               if (evaluation.allCorrect) {
                 state.performance.challengeCorrectRuns += 1;

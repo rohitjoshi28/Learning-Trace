@@ -389,6 +389,8 @@
       assert(stage.querySelector('[data-stage="review"]').disabled, 'Progress: skipping cannot unlock review');
       assert(!JSON.parse(sessionStorage.getItem(key) || '{}')[lesson.id]?.completed, 'Progress: viewing does not complete');
       const fillChallenge = function (correct) {
+        const retry = stage.querySelector("#lesson-challenge-mount [data-retry-exercise]");
+        if (retry) retry.click();
         const pt = question.predictionTask;
         stage.querySelectorAll('#lesson-challenge-mount [data-cp-idx]').forEach(function (input, idx) {
           const expected = question.trace[pt.checkpoints[idx].step - 1].after[pt.targetVar];
@@ -406,6 +408,13 @@
       assert(stage.querySelector('[data-stage="review"]').disabled, 'Challenge: new variation locks review');
       assert(!JSON.parse(sessionStorage.getItem(key))[lesson.id].challengeSubmitted, 'Challenge: submission reset');
       fillChallenge(false);
+      stage.querySelector('[data-stage="example"]').click();
+      stage.querySelector('[data-stage="challenge"]').click();
+      assert(Boolean(stage.querySelector('#lesson-challenge-mount .feedback-banner')), 'Challenge: submission restored on navigation');
+      assert(!stage.querySelector('#lesson-challenge-mount [data-prediction-form] [type="submit"]'), 'Challenge: submitted answer cannot be resubmitted');
+      stage.querySelector('#lesson-challenge-mount [data-retry-exercise]').click();
+      assert(Boolean(stage.querySelector('#lesson-challenge-mount .prediction-input')), 'Challenge: explicit retry enables editing');
+      fillChallenge(false);
       stage.querySelector('[data-stage="review"]').click();
       assert(stage.querySelector('[data-complete-lesson]').disabled, 'Progress: review alone cannot complete');
       stage.querySelector('[data-stage="guided"]').click();
@@ -414,6 +423,14 @@
       input.dispatchEvent(new Event('input', { bubbles: true }));
       stage.querySelector('[data-guided-form]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       assert(PT.LessonEngine.getProgressSummary().activitiesCompleted === 1, 'Progress: correct guided submission updates activity count');
+      assert(stage.querySelector('#guided-input').readOnly && !stage.querySelector('[data-guided-form] [type="submit"]'), 'Guided: submitted answer cannot be resubmitted');
+      stage.querySelector('[data-guided-form]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      assert(PT.LessonEngine.getProgressSummary().activitiesCompleted === 1, 'Guided: duplicate submission ignored');
+      stage.querySelector('[data-stage="example"]').click();
+      stage.querySelector('[data-stage="guided"]').click();
+      assert(stage.querySelector('#guided-input').readOnly && stage.querySelector('.feedback-banner.is-success'), 'Guided: submission restored on navigation');
+      stage.querySelector('[data-guided-retry]').click();
+      assert(!stage.querySelector('#guided-input').readOnly && stage.querySelector('[data-guided-form] [type="submit"]'), 'Guided: explicit retry enables editing');
       assert(stage.querySelector('[data-activity-count]').textContent.startsWith('1 / 3'), 'Progress: lesson indicator updates immediately');
       assert(PT.LessonEngine.getProgressSummary().completed === 0, 'Progress: one activity does not complete a lesson');
       stage.querySelector('[data-stage="implement"]').click();
