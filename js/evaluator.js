@@ -9,6 +9,71 @@
 
   const NUMBER_PATTERN = /^[+-]?\d+(?:\.\d+)?$/;
 
+  // Parse a small Python literal subset without executing input.
+  function parseListLiteral(source) {
+    let pos = 0;
+    function spaces() { while (/\s/.test(source[pos] || '') && pos < source.length) pos++; }
+    function fail() { throw new Error('Invalid list'); }
+    function value() {
+      spaces();
+      const ch = source[pos];
+      if (ch === '[') {
+        pos++;
+        const items = [];
+        spaces();
+        while (source[pos] !== ']') {
+          items.push(value());
+          spaces();
+          if (source[pos] === ']') break;
+          if (source[pos++] !== ',') fail();
+          spaces();
+        }
+        pos++;
+        return items;
+      }
+      if (ch === '"' || ch === "'") {
+        pos++;
+        let result = '';
+        while (pos < source.length && source[pos] !== ch) {
+          let c = source[pos++];
+          if (c === '\\') {
+            c = source[pos++];
+            const escapes = { n: '\n', r: '\r', t: '\t', '\\': '\\', '"': '"', "'": "'" };
+            if (!Object.prototype.hasOwnProperty.call(escapes, c)) fail();
+            c = escapes[c];
+          }
+          result += c;
+        }
+        if (source[pos++] !== ch) fail();
+        return result;
+      }
+      const token = source.slice(pos).match(/^(?:True|False|None|true|false|null|[+-]?\d+(?:\.\d+)?)/);
+      if (!token) fail();
+      pos += token[0].length;
+      const literals = { True: true, False: false, None: null, true: true, false: false, null: null };
+      if (Object.prototype.hasOwnProperty.call(literals, token[0])) return literals[token[0]];
+      const number = Number(token[0]);
+      if (!Number.isFinite(number)) fail();
+      return number;
+    }
+    const result = value();
+    spaces();
+    if (pos !== source.length || !Array.isArray(result)) fail();
+    return result;
+  }
+
+  function getAnswerFormat(type, expected) {
+    if (type === 'code') return { label: 'Python code', example: 'name = <value>\n# Add your Python statements here', help: 'Write a complete program in the editor. Use four spaces for each indentation level.' };
+    if (type === 'list') return { label: 'Python list', example: '[<item>, <item>, <item>]', help: 'Use square brackets and separate items with commas.' };
+    if (type === 'string') return { label: 'String', example: '"<text>"', help: 'Enter text, optionally enclosed in matching single or double quotes.' };
+    if (type === 'boolean') return { label: 'Boolean', example: '<boolean>', help: 'Enter True or False.' };
+    if (type === 'space-separated') return { label: 'Space-separated output', example: '<number> <number> <number>', help: 'Separate each number with a space.' };
+    const integer = type === 'integer' || (type === 'number' && Number.isInteger(expected));
+    return { label: integer ? 'Integer' : 'Number', example: integer ? '<integer>' : '<number>', help: integer ? 'Enter a whole number, with a minus sign if needed.' : 'Enter a number, with a decimal point if needed.' };
+  }
+
+
+
   /**
    * Parses a student's raw text input according to the expected Python value type.
    * Returns { valid: boolean, value: any, errorReason: string|null }.
@@ -23,7 +88,7 @@
       return { valid: false, value: null, errorReason: 'Empty prediction.' };
     }
 
-    if (valueType === 'number') {
+    if (valueType === 'number' || valueType === 'integer') {
       if (!NUMBER_PATTERN.test(trimmed)) {
         return {
           valid: false,
@@ -31,7 +96,11 @@
           errorReason: 'Enter a valid number (for example: 6 or -1).'
         };
       }
-      return { valid: true, value: Number(trimmed), errorReason: null };
+      const number = Number(trimmed);
+      if (!Number.isFinite(number) || (valueType === 'integer' && !Number.isInteger(number))) {
+        return { valid: false, value: null, errorReason: 'Enter a finite ' + (valueType === 'integer' ? 'whole number.' : 'number.') };
+      }
+      return { valid: true, value: number, errorReason: null };
     }
 
     if (valueType === 'string') {
@@ -39,7 +108,13 @@
       const hasDoubleQuotes = str.startsWith('"') && str.endsWith('"') && str.length >= 2;
       const hasSingleQuotes = str.startsWith("'") && str.endsWith("'") && str.length >= 2;
       if (hasDoubleQuotes || hasSingleQuotes) {
-        str = str.slice(1, -1);
+        try {
+          const parsed = parseListLiteral('[' + str + ']');
+          if (parsed.length !== 1 || typeof parsed[0] !== 'string') throw new Error('Invalid string');
+          str = parsed[0];
+        } catch (e) { return { valid: false, value: null, errorReason: 'Check the quotes and escapes in your string.' }; }
+      } else if (/^(\[.*\]|\{.*\}|\(.*\))$/.test(str)) {
+        return { valid: false, value: null, errorReason: 'Use matching quotes if the text itself contains brackets.' };
       }
       return { valid: true, value: str, errorReason: null };
     }
@@ -58,6 +133,14 @@
       };
     }
 
+    if (valueType === 'space-separated') {
+      const parts = trimmed.split(/\s+/);
+      if (!parts.every(function (part) { return NUMBER_PATTERN.test(part) && Number.isFinite(Number(part)); })) {
+        return { valid: false, value: null, errorReason: 'Separate numbers with spaces, without brackets or commas.' };
+      }
+      return { valid: true, value: parts.map(Number), errorReason: null };
+    }
+
     if (valueType === 'list') {
       if (!trimmed.startsWith('[') || !trimmed.endsWith(']')) {
         return {
@@ -67,9 +150,7 @@
         };
       }
       try {
-        // Support Python-style single-quoted string elements inside lists without eval()
-        const normalized = trimmed.replace(/'/g, '"');
-        const parsed = JSON.parse(normalized);
+        const parsed = parseListLiteral(trimmed);
         if (!Array.isArray(parsed)) {
           return {
             valid: false,
@@ -258,6 +339,7 @@
   global.PythonTrace = global.PythonTrace || {};
   global.PythonTrace.Evaluator = {
     parsePrediction: parsePrediction,
+    getAnswerFormat: getAnswerFormat,
     valuesEqual: valuesEqual,
     getStepChanges: getStepChanges,
     evaluateExercise: evaluateExercise,

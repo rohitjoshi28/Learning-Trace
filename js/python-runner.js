@@ -145,6 +145,17 @@
     return msg.payload || { ok: false, kind: 'runtime-unavailable', message: 'Python did not return a result. Your code was not accepted.' };
   }
 
+  async function diagnose(code) {
+    if (typeof code !== 'string' || code.length > MAX_CODE_CHARS) return { available: false };
+    try {
+      await ensureReady();
+      const msg = await callWorker({ type: 'diagnose', code: code }, RUN_TIMEOUT_MS, { ok: false });
+      return msg && msg.ok && msg.payload
+        ? { available: true, diagnostic: msg.payload.diagnostic }
+        : { available: false };
+    } catch (e) { return { available: false }; }
+  }
+
   function describeMismatch(names, referenceNs, studentNs) {
     const missing = [];
     const wrong = [];
@@ -225,6 +236,7 @@
     assembleProgram: assembleProgram,
     execute: execute,
     ensureReady: ensureReady,
+    diagnose: diagnose,
     checkImplementation: checkImplementation
   };
 })(window);

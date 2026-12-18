@@ -294,6 +294,16 @@
   /**
    * Mounts a complete interactive prediction & trace-review lab into `container`.
    */
+  function formatAnswerValue(value, type) {
+    return type === 'space-separated' && Array.isArray(value) ? value.join(' ') : formatPythonValue(value);
+  }
+
+  function renderAnswerFormat(type, expected) {
+    const format = Evaluator.getAnswerFormat(type, expected);
+    return '<div class="answer-format"><p class="answer-format-title">Expected answer format · ' + escapeHtml(format.label) + '</p>' +
+      '<pre><code>' + escapeHtml(format.example) + '</code></pre><p>' + escapeHtml(format.help) + ' Angle-bracket terms are placeholders.</p></div>';
+  }
+
   function mountInteractiveLab(container, ex, options) {
     if (!container) return;
     if (!ex || !ex.predictionTask || !Array.isArray(ex.trace) || !Evaluator) {
@@ -372,7 +382,7 @@
               '<tr class="' + rowClass + '">' +
               '<td class="checkpoint-label">' + escapeHtml(res.label) + '</td>' +
               '<td><code>' + escapeHtml(res.rawInput || '—') + '</code></td>' +
-              '<td><code>' + escapeHtml(formatPythonValue(res.expected)) + '</code></td>' +
+              '<td><code>' + escapeHtml(formatAnswerValue(res.expected, pt.valueType)) + '</code></td>' +
               '<td><span class="eval-badge ' + statusClass + '">' + statusText + '</span></td>' +
               '</tr>'
             );
@@ -386,17 +396,17 @@
         if (ev.allCorrect) {
           feedbackHtml =
             '<div class="feedback-banner is-success" role="status">' +
-            '<p class="feedback-title">All ' + ev.results.length + ' predictions match Python execution.</p>' +
-            '<p class="feedback-body">Review the complete execution trace below step by step.</p>' +
+            '<p class="feedback-title">Correct</p>' +
+            '<p class="feedback-body">All predictions match the values produced by Python. ' + escapeHtml(ev.results[0].explanation) + '</p>' +
             '</div>';
         } else {
           const err = ev.firstError;
           const formatNote = !err.validInput && err.parseError ? ' ' + err.parseError : '';
           feedbackHtml =
             '<div class="feedback-banner is-error" role="status">' +
-            '<p class="feedback-title">First incorrect prediction at ' + escapeHtml(err.label) + ' (Step ' + err.step + ', Line ' + err.line + ')</p>' +
+            '<p class="feedback-title">Incorrect · ' + escapeHtml(err.label) + ' (Step ' + err.step + ', Line ' + err.line + ')</p>' +
             '<p class="feedback-body">' +
-            'You entered <code>' + escapeHtml(err.rawInput || '—') + '</code>, but <code>' + escapeHtml(pt.targetVar) + '</code> is <code>' + escapeHtml(formatPythonValue(err.expected)) + '</code>.' +
+            'You entered <code>' + escapeHtml(err.rawInput || '—') + '</code>, but <code>' + escapeHtml(pt.targetVar) + '</code> is <code>' + escapeHtml(formatAnswerValue(err.expected, pt.valueType)) + '</code>.' +
             escapeHtml(formatNote) + ' ' +
             escapeHtml(err.explanation) +
             '</p>' +
@@ -515,6 +525,7 @@
 
         '<div class="panel-card lab-predict-col">' +
         '<h3 class="panel-heading">' + escapeHtml(pt.prompt) + '</h3>' +
+        (!state.submitted ? renderAnswerFormat(pt.valueType, ex.trace[pt.checkpoints[0].step - 1].after[pt.targetVar]) : '') +
         '<form class="prediction-form" data-prediction-form novalidate>' +
         '<div class="trace-table-wrap">' +
         '<table class="trace-table">' +
@@ -775,6 +786,8 @@
     highlightPythonLine: highlightPythonLine,
     formatPythonValue: formatPythonValue,
     renderCodeBlock: renderCodeBlock,
+    renderAnswerFormat: renderAnswerFormat,
+    formatAnswerValue: formatAnswerValue,
     mountInteractiveLab: mountInteractiveLab,
     renderTopicView: renderTopicView,
     renderExercisesDirectory: renderExercisesDirectory,

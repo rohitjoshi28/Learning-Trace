@@ -2111,3 +2111,55 @@ textarea.impl-code-input {
 .topic-progress-meta { flex-wrap: wrap; gap: 4px 12px; }
 .topic-progress-meta .meta-text { flex-basis: 100%; }
 .home-progress .studio-progress-track { margin-top: 8px; background: var(--border); }
+
+/* Answer instructions and the editor's diagnostic overlay. */
+.answer-format {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: var(--bg-surface);
+}
+.answer-format-title { font-weight: 700; font-size: .88rem; color: var(--text-primary); }
+.answer-format pre { margin: 6px 0; padding: 8px 10px; border-radius: 4px; background: #202521; color: #F0EDE4; overflow-x: auto; }
+.answer-format p { margin: 0; }
+.answer-format p:last-child { font-size: .86rem; color: var(--text-muted); }
+.impl-diagnostics {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 12px;
+  box-sizing: border-box;
+  font: 400 0.95rem/1.6 'JetBrains Mono', monospace;
+  font-variant-ligatures: none;
+  letter-spacing: normal;
+  tab-size: 4;
+  white-space: pre;
+  overflow: hidden;
+  color: transparent;
+  pointer-events: none;
+}
+.impl-error-underline {
+  text-decoration: underline wavy #ff7777;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  text-decoration-skip-ink: none;
+}
+.impl-diagnostic-message {
+  color: #9d2929;
+  background: #fff0ee;
+  border-left: 3px solid #ae3030;
+  padding: 8px 12px;
+  margin: 10px 0;
+  font-size: .88rem;
+}
+@media (forced-colors: active) {
+  .impl-diagnostics { display: none; }
+}
+
+.answer-format pre code { background: transparent; color: inherit; padding: 0; border: 0; }
+.impl-error-line { color: #ff7777; font-weight: 700; }
+
+.challenge-variation-action { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 20px; padding: 16px; border: 1px solid var(--border-strong); border-left: 3px solid var(--accent); border-radius: 6px; background: var(--bg-surface); }
+.challenge-variation-action span { color: var(--text-primary); font-weight: 600; }

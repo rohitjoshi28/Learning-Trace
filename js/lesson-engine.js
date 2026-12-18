@@ -392,8 +392,8 @@
       let feedback = '';
       if (state.guidedResult) {
         feedback = state.guidedResult.correct
-          ? '<div class="feedback-banner is-success" role="status"><p class="feedback-title">Correct!</p><p class="feedback-body">' + escapeHtml(g.explanation) + '</p></div>'
-          : '<div class="feedback-banner is-error" role="status"><p class="feedback-title">Not quite right.</p><p class="feedback-body">' + escapeHtml(state.guidedResult.message) + (state.guidedRevealed ? ' ' + escapeHtml(g.explanation) : '') + '</p></div>';
+          ? '<div class="feedback-banner is-success" role="status"><p class="feedback-title">Correct</p><p class="feedback-body">' + escapeHtml(g.explanation) + '</p></div>'
+          : '<div class="feedback-banner is-error" role="status"><p class="feedback-title">Incorrect</p><p class="feedback-body">' + escapeHtml(state.guidedResult.message) + (state.guidedRevealed ? ' ' + escapeHtml(g.explanation) : '') + '</p></div>';
       }
 
       const hintBox = state.guidedHintShown
@@ -409,6 +409,7 @@
         '<div class="panel-card">' +
         '<form data-guided-form novalidate>' +
         '<label for="guided-input" class="panel-heading" style="display:block;">' + escapeHtml(g.question) + '</label>' +
+        ExercisesUI.renderAnswerFormat(g.valueType, g.expected) +
         '<input id="guided-input" type="text" class="prediction-input" value="' + escapeHtml(state.guidedInput) + '" placeholder="' + escapeHtml('Your answer') + '" autocomplete="off">' +
         '<div class="prediction-actions">' +
         '<button type="submit" class="btn btn-primary">Check Answer</button>' +
@@ -438,11 +439,13 @@
         '<p class="section-desc">' + escapeHtml(PT.BeginnerGuides.implementationExamples[lesson.id] || '') + '</p>' +
         '<details class="impl-help"><summary>Hint</summary><p>' + escapeHtml(PT.BeginnerGuides.implementationHints[lesson.id] || 'Trace each update in order.') + '</p></details>' +
         '<form data-impl-form novalidate>' +
+        ExercisesUI.renderAnswerFormat('code') +
         '<label class="impl-label" for="impl-editor">Python code</label>' +
         '<div class="impl-editor-wrap"><div class="impl-gutter" aria-hidden="true"></div>' +
-        '<div class="impl-input-area"><pre class="impl-highlight" aria-hidden="true"></pre><textarea id="impl-editor" class="impl-code-input" data-impl-editor rows="16" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">' +
+        '<div class="impl-input-area"><pre class="impl-highlight" aria-hidden="true"></pre><pre class="impl-diagnostics" aria-hidden="true"></pre><textarea id="impl-editor" class="impl-code-input" data-impl-editor rows="16" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">' +
         '</textarea></div></div>' +
-        '<p class="meta-text">Tab inserts four spaces. Shift + Tab removes indentation. Press Escape then Tab to leave the editor.</p>' +
+        '<p class="meta-text">Enter maintains indentation. Tab indents and Shift + Tab unindents. Press Escape then Tab to leave the editor.</p>' +
+        '<p class="impl-diagnostic-message" role="status" aria-live="polite" hidden></p>' +
         '<div class="prediction-actions">' +
         '<button type="button" class="btn btn-secondary" data-impl-run>Run Code</button>' +
         '<button type="submit" class="btn btn-primary">Submit Solution</button>' +
@@ -493,9 +496,12 @@
         '<div class="stage-card">' +
         '<div class="challenge-toolbar">' +
         '<div class="filter-group"><span class="filter-label">Difficulty:</span>' + diffBtns + '</div>' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-new-variation>New Question Variation</button>' +
         '</div>' +
         '<div id="lesson-challenge-mount"></div>' +
+        '<div class="challenge-variation-action">' +
+        '<span>Practise with another version of this challenge.</span>' +
+        '<button type="button" class="btn btn-primary" data-new-variation>New Question Variation</button>' +
+        '</div>' +
         '<div class="stage-nav-footer">' +
         '<button type="button" class="btn btn-secondary" data-go-stage="implement">&larr; Back to Implementation</button>' +
         '<button type="button" class="btn btn-primary" data-go-stage="review" data-review-next' + (progress.challengeSubmitted ? '' : ' disabled') + '>Continue to Review &amp; Improve &rarr;</button>' +
@@ -580,14 +586,15 @@
         let revFeedback = '';
         if (state.revisionResult) {
           revFeedback = state.revisionResult.correct
-            ? '<div class="feedback-banner is-success" role="status"><p class="feedback-title">Revision Check Passed!</p><p class="feedback-body">' + escapeHtml(rq.trace[lastCp.step - 1].explanation) + '</p></div>'
-            : '<div class="feedback-banner is-error" role="status"><p class="feedback-title">Review Carefully</p><p class="feedback-body">' + escapeHtml(state.revisionResult.message) + ' Expected <code>' + escapeHtml(formatPythonValue(expectedFinal)) + '</code>. ' + escapeHtml(rq.trace[lastCp.step - 1].explanation) + '</p></div>';
+            ? '<div class="feedback-banner is-success" role="status"><p class="feedback-title">Correct</p><p class="feedback-body">' + escapeHtml(rq.trace[lastCp.step - 1].explanation) + '</p></div>'
+            : '<div class="feedback-banner is-error" role="status"><p class="feedback-title">Incorrect</p><p class="feedback-body">' + escapeHtml(state.revisionResult.message) + ' Expected <code>' + escapeHtml(ExercisesUI.formatAnswerValue(expectedFinal, rpt.valueType)) + '</code>. ' + escapeHtml(rq.trace[lastCp.step - 1].explanation) + '</p></div>';
         }
         revisionHtml =
           '<div class="review-revision-box">' +
           '<h3 class="panel-heading">Quick Revision Exercise</h3>' +
           '<p class="section-desc" style="margin-bottom:12px;">Predict the final value of <code>' + escapeHtml(rpt.targetVar) + '</code> at <strong>' + escapeHtml(lastCp.label) + '</strong>:</p>' +
           ExercisesUI.renderCodeBlock(rq.code, 'revision_check.py', null, null) +
+          ExercisesUI.renderAnswerFormat(rpt.valueType, expectedFinal) +
           '<form data-revision-form style="margin-top:12px;" novalidate>' +
           '<div class="prediction-actions">' +
           '<input type="text" class="prediction-input" data-revision-input value="' + escapeHtml(state.revisionInput) + '" placeholder="' + escapeHtml('Your answer') + '" aria-label="Final value of ' + escapeHtml(rpt.targetVar) + '" autocomplete="off" style="max-width:240px;">' +
@@ -750,7 +757,11 @@
           e.preventDefault();
           const g = lesson.guided;
           const parsed = Evaluator.parsePrediction(state.guidedInput, g.valueType);
-          if (!state.guidedInput.trim()) return;
+          if (!state.guidedInput.trim()) {
+            state.guidedResult = { correct: false, message: 'Enter an answer using the format shown above.' };
+            render();
+            return;
+          }
           state.performance.guidedAttempts += 1;
           state.guidedRevealed = false;
           if (!parsed.valid) {
@@ -782,6 +793,37 @@
         const reset = container.querySelector('[data-impl-reset]');
         const reveal = container.querySelector('[data-impl-reveal]');
         const solution = container.querySelector('.impl-solution');
+        let diagnosticTimer = null, diagnosticVersion = 0;
+        const diagnosticLayer = container.querySelector('.impl-diagnostics');
+        const diagnosticMessage = container.querySelector('.impl-diagnostic-message');
+        function clearDiagnostic() {
+          diagnosticLayer.innerHTML = '';
+          gutter.textContent = Array.from({length: editor.value.split('\n').length}, function (_, i) { return i + 1; }).join('\n');
+          diagnosticMessage.hidden = true;
+          diagnosticMessage.textContent = '';
+          editor.removeAttribute('aria-invalid');
+        }
+        function scheduleDiagnostics() {
+          clearTimeout(diagnosticTimer);
+          const version = ++diagnosticVersion;
+          clearDiagnostic();
+          if (!PT.PythonRunner || !PT.EditorTools || state.implBusy) return;
+          diagnosticTimer = setTimeout(async function () {
+            const result = await PT.PythonRunner.diagnose(editor.value);
+            if (version !== diagnosticVersion || !editor.isConnected || state.implBusy || !result.available) return;
+            const error = result.diagnostic;
+            if (!error) return;
+            diagnosticLayer.innerHTML = PT.EditorTools.diagnosticMarkup(editor.value, error, escapeHtml);
+            gutter.innerHTML = Array.from({length: editor.value.split('\n').length}, function (_, i) {
+              return i + 1 === error.line ? '<span class="impl-error-line">' + (i + 1) + '</span>' : String(i + 1);
+            }).join('\n');
+            diagnosticLayer.scrollTop = editor.scrollTop;
+            diagnosticLayer.scrollLeft = editor.scrollLeft;
+            diagnosticMessage.textContent = 'Line ' + error.line + ', column ' + error.column + ' · ' + error.message + '. ' + error.hint;
+            diagnosticMessage.hidden = false;
+            editor.setAttribute('aria-invalid', 'true');
+          }, 500);
+        }
         function syncEditor() {
           state.implCode = editor.value;
           highlight.innerHTML = editor.value.split('\n').map(function (line) { return ExercisesUI.highlightPythonLine(line); }).join('\n') + '\n ';
@@ -793,37 +835,31 @@
         editor.value = state.implCode;
         syncEditor();
         editor.parentElement.classList.add('has-highlight');
-        editor.addEventListener('input', syncEditor);
+        editor.addEventListener('input', function () { syncEditor(); scheduleDiagnostics(); });
+        scheduleDiagnostics();
         editor.addEventListener('scroll', function () {
           gutter.scrollTop = editor.scrollTop;
           highlight.scrollTop = editor.scrollTop;
           highlight.scrollLeft = editor.scrollLeft;
+          diagnosticLayer.scrollTop = editor.scrollTop;
+          diagnosticLayer.scrollLeft = editor.scrollLeft;
         });
         let allowTabExit = false;
         editor.addEventListener('keydown', function (e) {
+          if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
           if (e.key === 'Escape') { allowTabExit = true; return; }
           if (e.key === 'Tab' && allowTabExit) { allowTabExit = false; return; }
           allowTabExit = false;
-          if (e.key !== 'Tab') return;
+          const change = PT.EditorTools && PT.EditorTools.edit(editor.value, editor.selectionStart, editor.selectionEnd, e.key, e.shiftKey);
+          if (!change) return;
           e.preventDefault();
-          const start = editor.selectionStart, end = editor.selectionEnd;
-          const lineStart = editor.value.lastIndexOf('\n', start - 1) + 1;
-          if (!e.shiftKey && start === end) {
-            editor.setRangeText('    ', start, end, 'end');
-          } else {
-            const selected = editor.value.slice(lineStart, end);
-            const lines = selected.split('\n');
-            const updated = lines.map(function (line) {
-              return e.shiftKey ? line.replace(/^ {1,4}|^\t/, '') : '    ' + line;
-            }).join('\n');
-            editor.setRangeText(updated, lineStart, end, 'select');
-            if (start === end) {
-              const removed = selected.length - updated.length;
-              const pos = Math.max(lineStart, start - removed);
-              editor.setSelectionRange(pos, pos);
-            }
-          }
+          let first = 0, lastOld = editor.value.length, lastNew = change.value.length;
+          while (first < lastOld && first < lastNew && editor.value[first] === change.value[first]) first++;
+          while (lastOld > first && lastNew > first && editor.value[lastOld - 1] === change.value[lastNew - 1]) { lastOld--; lastNew--; }
+          editor.setRangeText(change.value.slice(first, lastNew), first, lastOld, 'end');
+          editor.setSelectionRange(change.start, change.end);
           syncEditor();
+          scheduleDiagnostics();
         });
         if (PT.PythonRunner) {
           Promise.resolve().then(function () { return PT.PythonRunner.ensureReady(); }).then(function () {
@@ -835,14 +871,24 @@
         async function execute(submitting) {
           if (state.implBusy) return;
           state.implBusy = true;
+          clearTimeout(diagnosticTimer);
+          diagnosticVersion++;
           const code = editor.value;
           run.disabled = submit.disabled = reset.disabled = true;
+          results.className = 'impl-results';
           results.textContent = 'Running Python…';
           try {
             if (!PT.PythonRunner) throw new Error('Python runtime is unavailable.');
             if (submitting) {
               const result = await PT.PythonRunner.checkImplementation(lesson.implement, code);
-              results.textContent = result.message + (result.stdout ? '\nProgram output:\n' + result.stdout : '');
+              const correct = result.status === 'correct';
+              const incorrect = result.status === 'incorrect';
+              results.className = 'impl-results feedback-banner ' + (correct ? 'is-success' : 'is-error');
+              const hint = incorrect ? (PT.BeginnerGuides.implementationHints[lessonId] || 'Check each update in order.') : '';
+              results.innerHTML = '<p class="feedback-title">' + (correct ? 'Correct' : incorrect ? 'Incorrect' : 'Unable to check') + '</p>' +
+                '<p class="feedback-body">' + escapeHtml(result.message) +
+                (correct ? ' Your code produced the required result on the tested inputs.' : hint ? ' Hint: ' + escapeHtml(hint) : '') +
+                (result.stdout ? ' Program output: ' + escapeHtml(result.stdout) : '') + '</p>';
               state.performance.implAttempts += 1;
               if (result.status === 'correct') {
                 state.performance.implCorrect = true;
@@ -859,6 +905,7 @@
           } finally {
             state.implBusy = false;
             run.disabled = submit.disabled = reset.disabled = false;
+            scheduleDiagnostics();
           }
         }
         run.addEventListener('click', function () { execute(false); });
@@ -866,6 +913,8 @@
         reset.addEventListener('click', function () {
           editor.value = lesson.implement.starterBefore + '\n';
           syncEditor();
+          scheduleDiagnostics();
+          results.className = 'impl-results';
           results.textContent = 'Code reset.';
           editor.focus();
         });

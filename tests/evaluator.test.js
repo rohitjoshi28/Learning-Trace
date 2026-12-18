@@ -48,6 +48,9 @@
     assert(!Evaluator.valuesEqual(['12'], [12]), 'List: element type matters');
     assert(!Evaluator.parsePrediction('12, 18', 'list').valid, 'List: rejects missing brackets');
     assert(!Evaluator.parsePrediction('(12, 18)', 'list').valid, 'List: rejects tuple syntax');
+    assert(!Evaluator.parsePrediction('"a", "b"', 'string').valid, 'String: rejects multiple quoted values');
+    assert(!Evaluator.parsePrediction('[1, 2]', 'string').valid, 'String: rejects unquoted list structure');
+    assert(Evaluator.parsePrediction('"[1, 2]"', 'string').value === '[1, 2]', 'String: accepts quoted bracket text');
 
     // 4. Empty submission & first-error detection
     const ex1 = Data.EXERCISES[0];
@@ -65,6 +68,33 @@
     assert(!Evaluator.parsePrediction('maybe', 'boolean').valid, 'Boolean: rejects non-boolean');
     assert(!Evaluator.parsePrediction('NaN', 'number').valid, 'Number: rejects NaN');
 
+    const tools = PT.EditorTools;
+    function edit(source, key, shift) { return tools.edit(source, source.length, source.length, key, shift); }
+    assert(edit('for x in items:', 'Enter').value === 'for x in items:\n    ', 'Editor: indent after a block header');
+    assert(edit('    if x:', 'Enter').value === '    if x:\n        ', 'Editor: nested block indentation');
+    assert(edit('        total += x', 'Enter').value === '        total += x\n        ', 'Editor: preserve indentation');
+    assert(edit('        ', 'Backspace').value === '    ', 'Editor: backspace to previous indent');
+    assert(edit('      ', 'Backspace').value === '    ', 'Editor: backspace to next indent stop');
+    assert(edit('x', 'Tab').value === 'x    ', 'Editor: Tab inserts spaces');
+    const indented = tools.edit('a\nb\n', 0, 4, 'Tab', false);
+    assert(indented.value === '    a\n    b\n', 'Editor: indent selected lines');
+    assert(tools.edit(indented.value, 0, indented.end, 'Tab', true).value === 'a\nb\n', 'Editor: unindent selected lines');
+    const markup = tools.diagnosticMarkup('x = "<tag>"', { line: 1, column: 6, endColumn: 11 }, function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); });
+    assert(markup.includes('impl-error-underline') && markup.includes('&lt;tag&gt;'), 'Editor: error underline escapes source');
+    assert(Evaluator.getAnswerFormat('list').label === 'Python list', 'Format: list instructions');
+    assert(Evaluator.getAnswerFormat('number', 5).label === 'Integer', 'Format: integer instructions');
+    assert(Evaluator.getAnswerFormat('string').label === 'String', 'Format: string instructions');
+    assert(Evaluator.getAnswerFormat('boolean').label === 'Boolean', 'Format: Boolean instructions');
+    assert(Evaluator.getAnswerFormat('space-separated').label === 'Space-separated output', 'Format: space-separated instructions');
+    assert(Evaluator.getAnswerFormat('number', 5).example === '<integer>', 'Format: integer template does not reveal the answer');
+    assert(Evaluator.getAnswerFormat('number', 99).example === Evaluator.getAnswerFormat('number', 5).example, 'Format: examples do not depend on the correct value');
+    for (const type of ['code', 'list', 'string', 'boolean', 'space-separated', 'number']) {
+      assert(Evaluator.getAnswerFormat(type).example.includes('<'), 'Format: ' + type + ' uses placeholders');
+    }
+    assert(Evaluator.valuesEqual(Evaluator.parsePrediction("[ 'a', 'b', ]", 'list').value, ['a', 'b']), 'List: Python quotes and trailing comma');
+    assert(!Evaluator.parsePrediction('(1, 2)', 'list').valid, 'List: tuple rejected');
+    assert(!Evaluator.parsePrediction('[1, 2]', 'space-separated').valid, 'Space output: list rejected');
+    assert(Evaluator.valuesEqual(Evaluator.parsePrediction(' 7   -2\n11 ', 'space-separated').value, [7, -2, 11]), 'Space output: whitespace accepted');
     const loopImpl = PT.Curriculum.LESSONS[0].implement;
     assert(Evaluator.evaluateImplementation(loopImpl, ['', '']).status === 'incomplete', 'Impl: empty slots detected');
     const lines = ['for i in range(1, 5):', '    total += i'];
@@ -369,6 +399,7 @@
       };
       fillChallenge(false);
       assert(!stage.querySelector('[data-stage="review"]').disabled, 'Progress: incorrect submission unlocks review');
+      assert(stage.querySelector('.feedback-banner.is-error .feedback-title').textContent.includes('Incorrect'), 'Challenge: explicit incorrect feedback');
       const firstId = question.instanceId;
       stage.querySelector('[data-new-variation]').click();
       assert(question.instanceId !== firstId, 'Challenge: each generated instance has a unique identity');
@@ -395,6 +426,7 @@
       }
       stage.querySelector('[data-stage="challenge"]').click();
       fillChallenge(true);
+      assert(stage.querySelector('.feedback-banner.is-success .feedback-title').textContent === 'Correct', 'Challenge: explicit correct feedback');
       stage.querySelector('[data-stage="review"]').click();
       assert(PT.LessonEngine.getProgressSummary().activitiesCompleted === 3, 'Progress: all correct activities are counted');
       const complete = stage.querySelector('[data-complete-lesson]');
@@ -563,6 +595,12 @@
     assert(!runtime.ok && runtime.kind === 'runtime', 'Python reports runtime errors');
     const timeout = await runner.execute('while True:\n    pass');
     assert(!timeout.ok && timeout.kind === 'timeout', 'Python stops infinite loops');
+    for (const code of ['for x in range(3)\n    pass', 'x = [1 2]', 'x = (1 + 2', 'x = "hello', 'if True: pass else: pass']) {
+      const result = await runner.diagnose(code);
+      assert(result.available && result.diagnostic && result.diagnostic.line >= 1 && result.diagnostic.hint, 'Python parser: diagnoses ' + code);
+    }
+    const valid = await runner.diagnose('while True: pass');
+    assert(valid.available && valid.diagnostic === null, 'Python parser: compiles without executing');
     const output = await runner.execute('print("hello")');
     assert(output.ok && output.stdout === 'hello', 'Python captures standard output');
   }

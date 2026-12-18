@@ -17,6 +17,8 @@ function getPyodide() {
   return pyodideReady;
 }
 
+const DIAGNOSTIC_HARNESS = "import json, warnings\ndef _pt_diagnose(source):\n    try:\n        with warnings.catch_warnings():\n            warnings.simplefilter(\"ignore\", SyntaxWarning)\n            compile(source, \"<student>\", \"exec\", dont_inherit=True)\n        return json.dumps({\"diagnostic\": None})\n    except SyntaxError as e:\n        msg = e.msg or \"Invalid syntax\"\n        if \"expected ':'\" in msg:\n            hint = \"Add a colon at the end of the block header.\"\n        elif \"comma\" in msg:\n            hint = \"Check for a missing comma between items.\"\n        elif \"never closed\" in msg or \"unterminated\" in msg:\n            hint = \"Close the bracket, parenthesis or quote that was opened.\"\n        elif isinstance(e, IndentationError):\n            hint = \"Check the indentation of this block.\"\n        else:\n            hint = \"Check the syntax on this line and the line before it.\"\n        return json.dumps({\"diagnostic\": {\"line\": e.lineno or 1, \"column\": e.offset or 1, \"endLine\": e.end_lineno or e.lineno or 1, \"endColumn\": e.end_offset or 0, \"message\": msg, \"hint\": hint}})\n_pt_diagnose(student_code)\n";
+
 const HARNESS = [
   'def _pt_run():',
   '    import ast, json, traceback',
@@ -62,6 +64,12 @@ self.onmessage = async function (event) {
     const pyodide = await getPyodide();
     if (data.type === 'load') {
       self.postMessage({ id: id, ok: true, kind: 'ready' });
+      return;
+    }
+    if (data.type === 'diagnose') {
+      pyodide.globals.set('student_code', String(data.code || ''));
+      const diagnostic = JSON.parse(String(pyodide.runPython(DIAGNOSTIC_HARNESS)));
+      self.postMessage({ id: id, ok: true, payload: diagnostic });
       return;
     }
     const stdout = [];
