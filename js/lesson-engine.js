@@ -14,11 +14,11 @@
 
   const STAGES = [
     { key: 'learn', label: '1. Learn' },
-    { key: 'example', label: '2. Example' },
+    { key: 'example', label: '2. Worked Example' },
     { key: 'guided', label: '3. Guided Practice' },
-    { key: 'implement', label: '4. Implement' },
+    { key: 'implement', label: '4. Implementation' },
     { key: 'challenge', label: '5. Challenge' },
-    { key: 'review', label: '6. Review & Improve' }
+    { key: 'review', label: '6. Review & Improvement' }
   ];
 
   function escapeHtml(value) {
@@ -38,6 +38,19 @@
     if (Array.isArray(val)) return '[' + val.map(formatPythonValue).join(', ') + ']';
     return String(val);
   }
+
+  const SYNTAX_GUIDE = {
+    'loops-for-range': 'for i in range(start, stop, step): runs for each generated value. The stop is excluded and step cannot be zero.',
+    'loops-while': 'while condition: tests before each pass. Indent the body and update the condition variable so the loop can finish.',
+    'loops-break-continue': 'break exits the nearest loop. continue skips the rest of the current pass. Both are written inside the loop body.',
+    'loops-nested': 'Indent the inner loop inside the outer loop. The inner sequence starts again for each outer iteration.',
+    'strings-indexing': 'text[0] reads the first character and text[-1] reads the last. An index outside the string raises IndexError.',
+    'strings-iteration': 'for ch in text: assigns one character at a time. result += ch builds a new string by appending at the end.',
+    'strings-reassignment': 'Strings cannot be changed by index. Assign a new string with text = expression or use += to build a result.',
+    'lists-basics': 'items[i] reads an element. items[i] = value replaces it in the same list. The first index is 0.',
+    'lists-append': 'items.append(value) adds one element at the end and returns None. Use a condition to append only selected values.',
+    'lists-operations': 'Update a running total before appending it to a list if the log should include the new total.'
+  };
 
   const COMPLETED_KEY = 'pt_completed_lessons';
 
@@ -85,62 +98,22 @@
   }
 
   const TOPIC_TO_NOTES = {
-    loops: 'notes/control-flow',
-    strings: 'notes/strings-collections',
-    lists: 'notes/strings-collections'
+    loops: 'notes/loops',
+    strings: 'notes/strings',
+    lists: 'notes/lists'
   };
 
   function renderCurriculumExplorer(container) {
-    const Catalog = PT.CurriculumCatalog;
-    if (!container || !Catalog) return;
-
-    const tracksHtml = Catalog.TRACKS.map(function (track) {
-      const availCount = track.topics.filter(function (t) { return t.status === 'available'; }).length;
-      const statusText = availCount > 0
-        ? availCount + ' interactive ' + (availCount === 1 ? 'lesson' : 'lessons') + ' active'
-        : 'Curriculum roadmap (pending lessons)';
-
-      const itemsHtml = track.topics.map(function (t) {
-        const actionHtml = t.status === 'available'
-          ? '<a href="#lesson/' + escapeHtml(t.route) + '/' + encodeURIComponent(t.lessonId) + '" class="btn btn-primary btn-sm" data-nav="lesson/' + escapeHtml(t.route) + '/' + escapeHtml(t.lessonId) + '">Open Lesson</a>'
-          : '<a href="#notes/' + escapeHtml(t.notesSlug || '') + '" class="btn btn-secondary btn-sm" data-nav="notes/' + escapeHtml(t.notesSlug || '') + '">Notes Preview</a>';
-        const badgeHtml = t.status === 'available'
-          ? '<span class="badge badge-easy">Available</span>'
-          : '<span class="badge badge-medium">Pending</span>';
-
-        return (
-          '<li class="curriculum-topic-item">' +
-          '<div class="curriculum-topic-info">' +
-          '<span class="curriculum-topic-name">' + escapeHtml(t.title) + '</span>' +
-          badgeHtml +
-          '</div>' +
-          actionHtml +
-          '</li>'
-        );
-      }).join('');
-
-      return (
-        '<section class="curriculum-track-card">' +
-        '<div class="curriculum-track-head">' +
-        '<div>' +
-        '<span class="eyebrow">Track ' + escapeHtml(track.code) + ' · ' + escapeHtml(track.level) + '</span>' +
-        '<h2 class="curriculum-track-title">' + escapeHtml(track.title) + '</h2>' +
-        '<p class="section-desc">' + escapeHtml(track.summary) + '</p>' +
-        '</div>' +
-        '<span class="meta-text">' + escapeHtml(statusText) + '</span>' +
-        '</div>' +
-        '<ul class="curriculum-topic-list">' + itemsHtml + '</ul>' +
-        '</section>'
-      );
+    if (!container) return;
+    const cards = Curriculum.TOPICS_META.map(function (topic) {
+      return '<article class="curriculum-track-card"><h2 class="curriculum-track-title">' +
+        escapeHtml(topic.name) + '</h2><p class="section-desc">' + escapeHtml(topic.intro) +
+        '</p><a class="btn btn-primary" href="#' + topic.slug + '" data-nav="' + topic.slug +
+        '">Explore lessons</a></article>';
     }).join('');
-
-    container.innerHTML =
-      '<div class="section-header">' +
-      '<p class="eyebrow">Beginner to DSA Roadmap</p>' +
-      '<h1 class="page-title">Python &amp; DSA Curriculum</h1>' +
-      '<p class="section-desc">Explore the complete progression from Programming Foundations to Data Structures &amp; Algorithms. Active interactive lessons and pending tracks are clearly marked.</p>' +
-      '</div>' +
-      '<div class="curriculum-tracks-stack">' + tracksHtml + '</div>';
+    container.innerHTML = '<div class="section-header"><p class="eyebrow">Learn</p>' +
+      '<h1 class="page-title">Python topics</h1><p class="section-desc">Explore loops, strings and lists through worked examples and practice.</p></div>' +
+      '<div class="curriculum-tracks-stack">' + cards + '</div>';
   }
 
   function renderTopicCurriculum(container, topicSlug) {
@@ -234,7 +207,8 @@
       guidedInput: '',
       guidedHintShown: false,
       guidedResult: null,
-      implInputs: lesson.implement.slots.map(function () { return ''; }),
+      implCode: lesson.implement.starterBefore + '\n',
+      implBusy: false,
       implHintShown: false,
       implResult: null,
       implSolutionShown: false,
@@ -284,6 +258,7 @@
         '<div class="learn-item"><h3>How it works</h3><p>' + escapeHtml(L.how) + '</p></div>' +
         '<div class="learn-item"><h3>When to use it</h3><p>' + escapeHtml(L.when) + '</p></div>' +
         '</div>' +
+        '<div class="notice-box"><strong>Syntax and rules</strong><p>' + escapeHtml(SYNTAX_GUIDE[lesson.id] || '') + '</p></div>' +
         '<div class="mistake-callout"><strong>Common beginner mistake:</strong> ' + escapeHtml(L.mistake) + '</div>' +
         '<div style="margin-top:18px;">' +
         ExercisesUI.renderCodeBlock(L.miniCode, 'concept_preview.py', null, null) +
@@ -378,69 +353,33 @@
       );
     }
 
-    function checkImplementation() {
-      return Evaluator.evaluateImplementation(lesson.implement, state.implInputs);
-    }
-
     function renderImplementStage() {
       const imp = lesson.implement;
-      const slotsHtml = imp.slots
-        .map(function (slot, idx) {
-          return (
-            '<div class="impl-slot">' +
-            '<label class="impl-label" for="impl-slot-' + idx + '">' + escapeHtml(slot.label) + '</label>' +
-            '<input id="impl-slot-' + idx + '" type="text" class="prediction-input impl-code-input" data-impl-idx="' + idx + '" ' +
-            'value="' + escapeHtml(state.implInputs[idx]) + '" placeholder="' + escapeHtml(slot.placeholder) + '" autocomplete="off" spellcheck="false">' +
-            '</div>'
-          );
-        })
-        .join('');
-
-      let feedback = '';
-      if (state.implResult) {
-        if (state.implResult.status === 'correct') {
-          feedback = '<div class="feedback-banner is-success" role="status"><p class="feedback-title">Implementation Verified</p><p class="feedback-body">' + escapeHtml(state.implResult.message) + '</p></div>';
-        } else {
-          feedback = '<div class="feedback-banner is-error" role="status"><p class="feedback-title">Needs Adjustment</p><p class="feedback-body">' + escapeHtml(state.implResult.message) + '</p></div>';
-        }
-      }
-
-      const hintBox = state.implHintShown
-        ? '<div class="notice-box"><strong>Hint:</strong> ' + escapeHtml(imp.hint) + '</div>'
-        : '';
-
-      const solBox = state.implSolutionShown
-        ? '<div style="margin-top:14px;">' + ExercisesUI.renderCodeBlock(imp.starterBefore + '\n' + imp.solution.join('\n') + '\n' + imp.starterAfter, 'reference_solution.py', null, null) + '</div>'
-        : '';
-
-      return (
-        '<div class="stage-card">' +
-        '<h2 class="panel-heading">Implement the Concept</h2>' +
-        '<p class="section-desc" style="margin-bottom:8px;">' + escapeHtml(imp.prompt) + '</p>' +
-        '<p class="meta-text" style="margin-bottom:16px;">Structured code-completion check (verified offline against Python 3 reference solutions without eval).</p>' +
-        '<div class="workspace-grid">' +
-        '<div>' + ExercisesUI.renderCodeBlock(imp.starterBefore + '\n# ... your code here ...\n' + imp.starterAfter, 'implement_task.py', null, null) + '</div>' +
-        '<div class="panel-card">' +
+      return '<div class="stage-card implementation-stage">' +
+        '<h2 class="panel-heading">Implementation</h2>' +
+        '<p class="section-desc">' + escapeHtml(imp.prompt) + '</p>' +
+        '<p class="meta-text">Keep the required result variable from the problem. Write your own logic below.</p>' +
+        '<details class="impl-help"><summary>Hint</summary><p>' + escapeHtml(imp.hint) + '</p></details>' +
         '<form data-impl-form novalidate>' +
-        slotsHtml +
+        '<label class="impl-label" for="impl-editor">Python code</label>' +
+        '<div class="impl-editor-wrap"><div class="impl-gutter" aria-hidden="true"></div>' +
+        '<textarea id="impl-editor" class="impl-code-input" data-impl-editor rows="16" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">' +
+        escapeHtml(state.implCode) + '</textarea></div>' +
+        '<p class="meta-text">Tab inserts four spaces. Shift + Tab removes indentation.</p>' +
         '<div class="prediction-actions">' +
-        '<button type="submit" class="btn btn-primary">Check Implementation</button>' +
-        '<button type="button" class="btn btn-secondary" data-impl-hint>Hint</button>' +
-        '<button type="button" class="btn btn-secondary" data-impl-solution>Show Solution</button>' +
-        (state.implResult ? '<button type="button" class="btn btn-secondary" data-impl-retry>Retry</button>' : '') +
-        '</div>' +
-        '</form>' +
-        hintBox +
-        feedback +
-        solBox +
-        '</div>' +
+        '<button type="button" class="btn btn-secondary" data-impl-run>Run Code</button>' +
+        '<button type="submit" class="btn btn-primary">Submit Solution</button>' +
+        '<button type="button" class="btn btn-secondary" data-impl-reset>Reset Code</button>' +
+        '<button type="button" class="btn btn-secondary" data-impl-reveal aria-expanded="false">Reveal Solution</button>' +
+        '</div></form>' +
+        '<div class="impl-results" role="status" aria-live="polite">Python loads when this stage opens.</div>' +
+        '<div class="impl-solution" hidden>' +
+        ExercisesUI.renderCodeBlock(imp.starterBefore + '\n' + imp.solution.join('\n') + '\n' + imp.starterAfter, 'reference_solution.py', null, null) +
         '</div>' +
         '<div class="stage-nav-footer">' +
-        '<button type="button" class="btn btn-secondary" data-go-stage="guided">&larr; Back to Guided Practice</button>' +
-        '<button type="button" class="btn btn-primary" data-go-stage="challenge">Continue to Independent Challenge &rarr;</button>' +
-        '</div>' +
-        '</div>'
-      );
+        '<button type="button" class="btn btn-secondary" data-go-stage="guided">← Guided Practice</button>' +
+        '<button type="button" class="btn btn-primary" data-go-stage="challenge">Continue to Challenge →</button>' +
+        '</div></div>';
     }
 
     function ensureChallenge() {
@@ -724,48 +663,90 @@
       }
 
       // Stage 4: Implementation
-      container.querySelectorAll('[data-impl-idx]').forEach(function (inp) {
-        inp.addEventListener('input', function () {
-          state.implInputs[Number(inp.getAttribute('data-impl-idx'))] = inp.value;
-        });
-      });
-      const implHintBtn = container.querySelector('[data-impl-hint]');
-      if (implHintBtn) {
-        implHintBtn.addEventListener('click', function () {
-          state.implHintShown = !state.implHintShown;
-          render();
-        });
-      }
-      const implSolBtn = container.querySelector('[data-impl-solution]');
-      if (implSolBtn) {
-        implSolBtn.addEventListener('click', function () {
-          state.implSolutionShown = !state.implSolutionShown;
-          render();
-        });
-      }
-      const implRetryBtn = container.querySelector('[data-impl-retry]');
-      if (implRetryBtn) {
-        implRetryBtn.addEventListener('click', function () {
-          state.implInputs = lesson.implement.slots.map(function () { return ''; });
-          state.implResult = null;
-          state.implSolutionShown = false;
-          render();
-        });
-      }
-      const implForm = container.querySelector('[data-impl-form]');
-      if (implForm) {
-        implForm.addEventListener('submit', function (e) {
+      const editor = container.querySelector('[data-impl-editor]');
+      if (editor) {
+        const gutter = container.querySelector('.impl-gutter');
+        const results = container.querySelector('.impl-results');
+        const form = container.querySelector('[data-impl-form]');
+        const run = container.querySelector('[data-impl-run]');
+        const submit = form.querySelector('[type="submit"]');
+        const reset = container.querySelector('[data-impl-reset]');
+        const reveal = container.querySelector('[data-impl-reveal]');
+        const solution = container.querySelector('.impl-solution');
+        function syncEditor() {
+          state.implCode = editor.value;
+          gutter.textContent = Array.from({length: editor.value.split('\n').length}, function (_, i) { return i + 1; }).join('\n');
+          gutter.scrollTop = editor.scrollTop;
+        }
+        syncEditor();
+        editor.addEventListener('input', syncEditor);
+        editor.addEventListener('scroll', function () { gutter.scrollTop = editor.scrollTop; });
+        editor.addEventListener('keydown', function (e) {
+          if (e.key !== 'Tab') return;
           e.preventDefault();
-          state.implResult = checkImplementation();
-          if (state.implResult.status !== 'incomplete') {
-            state.performance.implAttempts += 1;
-            if (state.implResult.status === 'correct') {
-              state.performance.implCorrect = true;
-            } else {
-              state.performance.implMistakes.push({ message: state.implResult.message });
+          const start = editor.selectionStart, end = editor.selectionEnd;
+          const lineStart = editor.value.lastIndexOf('\n', start - 1) + 1;
+          if (!e.shiftKey && start === end) {
+            editor.setRangeText('    ', start, end, 'end');
+          } else {
+            const selected = editor.value.slice(lineStart, end);
+            const lines = selected.split('\n');
+            const updated = lines.map(function (line) {
+              return e.shiftKey ? line.replace(/^ {1,4}|^\t/, '') : '    ' + line;
+            }).join('\n');
+            editor.setRangeText(updated, lineStart, end, 'select');
+            if (start === end) {
+              const removed = selected.length - updated.length;
+              const pos = Math.max(lineStart, start - removed);
+              editor.setSelectionRange(pos, pos);
             }
           }
-          render();
+          syncEditor();
+        });
+        if (PT.PythonRunner) {
+          Promise.resolve().then(function () { return PT.PythonRunner.ensureReady(); }).then(function () {
+            if (results.isConnected && !state.implBusy) results.textContent = 'Python is ready.';
+          }).catch(function (err) {
+            if (results.isConnected && !state.implBusy) results.textContent = 'Python could not load. Check your connection and use Run Code to retry. ' + err.message;
+          });
+        } else results.textContent = 'Python is unavailable. Code cannot be executed.';
+        async function execute(submitting) {
+          if (state.implBusy) return;
+          state.implBusy = true;
+          const code = editor.value;
+          run.disabled = submit.disabled = reset.disabled = true;
+          results.textContent = 'Running Python…';
+          try {
+            if (!PT.PythonRunner) throw new Error('Python runtime is unavailable.');
+            if (submitting) {
+              const result = await PT.PythonRunner.checkImplementation(lesson.implement, code);
+              results.textContent = result.message;
+              state.performance.implAttempts += 1;
+              if (result.status === 'correct') state.performance.implCorrect = true;
+              else state.performance.implMistakes.push({message: result.message});
+            } else {
+              const result = await PT.PythonRunner.execute(code);
+              results.textContent = result.ok ? 'Program output:\n' + (result.stdout || '(no output)') : result.message;
+            }
+          } catch (err) {
+            results.textContent = err.message || 'Python could not run.';
+          } finally {
+            state.implBusy = false;
+            run.disabled = submit.disabled = reset.disabled = false;
+          }
+        }
+        run.addEventListener('click', function () { execute(false); });
+        form.addEventListener('submit', function (e) { e.preventDefault(); execute(true); });
+        reset.addEventListener('click', function () {
+          editor.value = lesson.implement.starterBefore + '\n';
+          syncEditor();
+          results.textContent = 'Code reset.';
+          editor.focus();
+        });
+        reveal.addEventListener('click', function () {
+          solution.hidden = !solution.hidden;
+          reveal.setAttribute('aria-expanded', String(!solution.hidden));
+          reveal.textContent = solution.hidden ? 'Reveal Solution' : 'Hide Solution';
         });
       }
 

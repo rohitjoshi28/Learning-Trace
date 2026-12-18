@@ -1,6 +1,7 @@
 /*
  * Python Trace — Pure Answer Parser & Evaluation Engine
- * Zero DOM dependencies. Never uses eval() or executes user input.
+ * Zero DOM dependencies. Prediction checks never use eval().
+ * Implementation answers are executed by the separate Python worker.
  */
 
 (function (global) {
@@ -213,98 +214,44 @@
     };
   }
 
-  function hasBalancedDelimiters(line) {
-    const pairs = { '(': ')', '[': ']', '{': '}' };
-    const closing = new Set([')', ']', '}']);
-    const stack = [];
-    let inQuote = null;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (inQuote) {
-        if (ch === '\\' && i + 1 < line.length) {
-          i += 1;
-        } else if (ch === inQuote) {
-          inQuote = null;
-        }
-        continue;
-      }
-      if (ch === '"' || ch === "'") {
-        inQuote = ch;
-      } else if (pairs[ch]) {
-        stack.push(pairs[ch]);
-      } else if (closing.has(ch)) {
-        if (!stack.length || stack.pop() !== ch) return false;
-      }
-    }
-    return !inQuote && stack.length === 0;
+  /**
+   * Builds the program sent to Python. Leading spaces, blank lines, and
+   * indentation are copied exactly. trim() is not applied to the source.
+   */
+  function assembleProgram(implementSpec, userLines) {
+    const slots = implementSpec && Array.isArray(implementSpec.slots) ? implementSpec.slots : [];
+    const lines = Array.isArray(userLines) ? userLines : [];
+    const sourceLines = slots.map(function (_, idx) {
+      return typeof lines[idx] === 'string' ? lines[idx] : '';
+    });
+    const before = implementSpec && typeof implementSpec.starterBefore === 'string'
+      ? implementSpec.starterBefore
+      : '';
+    return before + '\n' + sourceLines.join('\n');
   }
 
   /**
-   * Pure validation for structured Stage 4 Implementation exercises.
-   * Checks completeness, delimiter/colon syntax, common mistakes, and accepted patterns.
+   * Checks that every slot has code. Syntax and results are left to the
+   * Python interpreter so indentation is not rewritten here.
+   * An emptiness test uses a copy via trim(); the returned source does not.
    */
   function evaluateImplementation(implementSpec, userLines) {
     if (!implementSpec || !Array.isArray(implementSpec.slots)) {
       return { status: 'error', message: 'Implementation specification is missing.' };
     }
     const lines = Array.isArray(userLines) ? userLines : [];
-    const trimmedLines = implementSpec.slots.map(function (_, idx) {
-      return typeof lines[idx] === 'string' ? lines[idx].trim() : '';
+    const rawLines = implementSpec.slots.map(function (_, idx) {
+      return typeof lines[idx] === 'string' ? lines[idx] : '';
     });
 
-    if (trimmedLines.some(function (l) { return l === ''; })) {
+    if (rawLines.some(function (line) { return line.trim() === ''; })) {
       return { status: 'incomplete', message: 'Fill in every code line before checking.' };
     }
 
-    for (let i = 0; i < trimmedLines.length; i++) {
-      const line = trimmedLines[i];
-      if (line.indexOf(';') !== -1) {
-        return {
-          status: 'incorrect',
-          message: 'Write one Python statement per line (do not combine statements with ";").'
-        };
-      }
-      if (!hasBalancedDelimiters(line)) {
-        return {
-          status: 'incorrect',
-          message: 'Check line ' + (i + 1) + ' for unclosed quotes, parentheses, or brackets.'
-        };
-      }
-      if (/^(for|while|if|elif|else)\b/.test(line) && !line.endsWith(':')) {
-        return {
-          status: 'incorrect',
-          message: 'Python compound statements (for, while, if, else) must end with a colon (:).'
-        };
-      }
-    }
-
-    const commonChecks = Array.isArray(implementSpec.commonChecks) ? implementSpec.commonChecks : [];
-    for (let c = 0; c < commonChecks.length; c++) {
-      const chk = commonChecks[c];
-      const rx = new RegExp(chk.pattern);
-      if (trimmedLines.some(function (l) { return rx.test(l); })) {
-        return { status: 'incorrect', message: chk.feedback };
-      }
-    }
-
-    const accepted = Array.isArray(implementSpec.acceptedPatterns) ? implementSpec.acceptedPatterns : [];
-    const matched = accepted.some(function (patternSet) {
-      if (patternSet.length !== trimmedLines.length) return false;
-      return patternSet.every(function (pat, idx) {
-        return new RegExp(pat).test(trimmedLines[idx]);
-      });
-    });
-
-    if (matched) {
-      return {
-        status: 'correct',
-        message: 'Your implementation matches the expected Python logic (' + implementSpec.verifiedResult + ').'
-      };
-    }
-
     return {
-      status: 'incorrect',
-      message: 'Check your syntax, variable names, or loop bounds against the hint.'
+      status: 'ready',
+      source: assembleProgram(implementSpec, rawLines),
+      message: 'Ready to run in Python.'
     };
   }
 
@@ -314,6 +261,7 @@
     valuesEqual: valuesEqual,
     getStepChanges: getStepChanges,
     evaluateExercise: evaluateExercise,
+    assembleProgram: assembleProgram,
     evaluateImplementation: evaluateImplementation
   };
 })(window);

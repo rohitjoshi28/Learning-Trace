@@ -65,15 +65,11 @@
     assert(!Evaluator.parsePrediction('maybe', 'boolean').valid, 'Boolean: rejects non-boolean');
     assert(!Evaluator.parsePrediction('NaN', 'number').valid, 'Number: rejects NaN');
 
-    // 6. Implementation validation (pure Evaluator.evaluateImplementation)
     const loopImpl = PT.Curriculum.LESSONS[0].implement;
-    assert(Evaluator.evaluateImplementation(loopImpl, ['', '']).status === 'incomplete', 'Impl: rejects empty slots');
-    assert(Evaluator.evaluateImplementation(loopImpl, ['for i in range(1, 5)', 'total += i']).status === 'incorrect', 'Impl: rejects missing colon');
-    assert(Evaluator.evaluateImplementation(loopImpl, ['for i in range(1, 5):', 'total += i; x = 1']).status === 'incorrect', 'Impl: rejects semicolon chaining');
-    assert(Evaluator.evaluateImplementation(loopImpl, ['for i in range(1, 5:', 'total += i']).status === 'incorrect', 'Impl: rejects unbalanced parens');
-    assert(Evaluator.evaluateImplementation(loopImpl, ['for i in range(1, 4):', 'total += i']).status === 'incorrect', 'Impl: catches off-by-one range(1, 4)');
-    assert(Evaluator.evaluateImplementation(loopImpl, ['for i in range(1, 5):', 'total += i']).status === 'correct', 'Impl: accepts canonical solution');
-    assert(Evaluator.evaluateImplementation(loopImpl, ['for i in range(1, 5):', 'total = total + i']).status === 'correct', 'Impl: accepts alternative valid addition');
+    assert(Evaluator.evaluateImplementation(loopImpl, ['', '']).status === 'incomplete', 'Impl: empty slots detected');
+    const lines = ['for i in range(1, 5):', '    total += i'];
+    assert(Evaluator.assembleProgram(loopImpl, lines).endsWith('    total += i'), 'Impl: indentation preserved');
+
   }
 
   function formatAnswerForInput(val) {
@@ -146,7 +142,7 @@
     assert(stage.querySelector('[data-cp-idx="0"]').value === '', 'Exercise switching resets inputs');
   }
 
-  function runCurriculumAndGeneratorTests() {
+  async function runCurriculumAndGeneratorTests() {
     const Curriculum = PT.Curriculum;
     const QGen = PT.QuestionGenerator;
     const LessonEngine = PT.LessonEngine;
@@ -185,11 +181,11 @@
       assert(Boolean(stage.querySelector('.topic-progress-box')), slug + ': topic progress box renders');
       assert(stage.querySelectorAll('.lesson-row').length >= 3, slug + ': lesson rows render');
     });
-    [
+    for (const item of [
       { topic: 'loops', id: 'loops-for-range' },
       { topic: 'strings', id: 'strings-indexing' },
       { topic: 'lists', id: 'lists-basics' }
-    ].forEach(function (item) {
+    ]) {
       const lesson = Curriculum.LESSONS.find(function (l) { return l.id === item.id; });
       stage.innerHTML = '';
       LessonEngine.renderLesson(stage, item.topic, item.id, 'learn');
@@ -209,13 +205,13 @@
 
       stage.querySelector('[data-go-stage="implement"]').click();
       assert(Boolean(stage.querySelector('[data-impl-form]')), item.topic + ' E2E: Stage 4 Implementation renders');
-      lesson.implement.solution.forEach(function (solLine, idx) {
-        const slotInp = stage.querySelector('[data-impl-idx="' + idx + '"]');
-        slotInp.value = solLine.trim();
-        slotInp.dispatchEvent(new Event('input', { bubbles: true }));
-      });
-      stage.querySelector('[data-impl-form]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-      assert(Boolean(stage.querySelector('.feedback-banner.is-success')), item.topic + ' E2E: Implementation verified');
+      const editor = stage.querySelector('[data-impl-editor]');
+      editor.value = lesson.implement.starterBefore + '\n' + lesson.implement.solution.join('\n');
+      editor.dispatchEvent(new Event('input', { bubbles: true }));
+      const result = await PT.PythonRunner.checkImplementation(lesson.implement, editor.value);
+      assert(result.status === 'correct', item.topic + ' E2E: Python verifies reference');
+      const bad = await PT.PythonRunner.checkImplementation(lesson.implement, editor.value + '\nmissing_name');
+      assert(bad.status === 'incorrect', item.topic + ' E2E: runtime error rejected');
 
       stage.querySelector('[data-go-stage="challenge"]').click();
       assert(Boolean(stage.querySelector('#lesson-challenge-mount .prediction-input')), item.topic + ' E2E: Stage 5 Challenge renders');
@@ -224,7 +220,7 @@
       assert(Boolean(stage.querySelector('.review-stats-grid')), item.topic + ' E2E: Stage 6 Review & Improvement renders');
       assert(Boolean(stage.querySelector('.review-list')), item.topic + ' E2E: Stage 6 logs Guided mistake');
       assert(Boolean(stage.querySelector('[data-revision-form]')), item.topic + ' E2E: Stage 6 Quick Revision renders');
-    });
+    }
   }
 
   function extractRenderedCode(container) {
@@ -299,7 +295,7 @@
     assert(getComputedStyle(numEl).color === 'rgb(201, 165, 216)', 'Theme: .tok-number color is #C9A5D8');
     assert(getComputedStyle(strEl).color === 'rgb(213, 165, 108)', 'Theme: .tok-string color is #D5A56C');
     assert(getComputedStyle(funcEl).color === 'rgb(147, 185, 197)', 'Theme: .tok-func color is #93B9C5');
-    assert(getComputedStyle(commentEl).color === 'rgb(133, 135, 127)', 'Theme: .tok-comment color is #85877F');
+    assert(getComputedStyle(commentEl).color === 'rgb(201, 205, 192)', 'Theme: .tok-comment color is #C9CDC0');
 
     // All existing exercises preserve exact source
     Data.EXERCISES.forEach(function (ex) {
@@ -331,10 +327,10 @@
     });
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
+  document.addEventListener('DOMContentLoaded', async function () {
     runUnitTests();
     runExerciseDomTests();
-    runCurriculumAndGeneratorTests();
+    await runCurriculumAndGeneratorTests();
     runLosslessHighlightingAndThemeTests();
 
     const passed = results.filter(function (r) { return r.passed; }).length;

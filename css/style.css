@@ -12,11 +12,11 @@
   --color-forest-hover: #25483B;
   --color-forest-soft: #E1EAE5;
   --color-signal: #D66A45;
-  --color-muted: #85877F;
+  --color-muted: #4E534C;
   --color-editor: #202521;
   --color-editor-header: #2A302B;
   --color-editor-text: #F0EDE4;
-  --color-line-num: #777F75;
+  --color-line-num: #C5C9BE;
 
   /* Semantic Aliases */
   --bg-page: var(--color-paper);
@@ -273,7 +273,10 @@ code {
 }
 
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 1;
+  color: #4E534C;
+  background-color: #E7E5DC;
+  border-color: #C5C1B5;
   cursor: not-allowed;
 }
 
@@ -763,7 +766,7 @@ body.modal-is-open .nav-toggle {
 .tok-string { color: #D5A56C; }
 .tok-op { color: #D5D2C8; }
 .tok-func { color: #93B9C5; }
-.tok-comment { color: #85877F; font-style: italic; }
+.tok-comment { color: #C9CDC0; font-style: italic; }
 .tok-punct { color: #F0EDE4; }
 
 /* Tracked Variables */
@@ -1973,3 +1976,51 @@ body.modal-is-open .nav-toggle {
     scroll-behavior: auto !important;
   }
 }
+
+/* Keep the Python editor readable and preserve indentation. */
+textarea.impl-code-input {
+  display: block;
+  width: 100%;
+  min-height: 15rem;
+  resize: vertical;
+  padding: 12px;
+  background: #202521;
+  color: #F0EDE4;
+  border: 1px solid #777F75;
+  border-radius: 6px;
+  font: 400 0.95rem/1.6 'JetBrains Mono', monospace;
+  font-variant-ligatures: none;
+  white-space: pre;
+  overflow: auto;
+}
+.code-pre, .studio-code { font-variant-ligatures: none; }
+
+.impl-editor-wrap {
+  display: flex;
+  overflow: hidden;
+  background: #202521;
+  border: 1px solid #777F75;
+  border-radius: 6px;
+}
+.impl-gutter {
+  flex: 0 0 3.2rem;
+  padding: 12px 8px;
+  text-align: right;
+  color: #C5C9BE;
+  font: 400 0.95rem/1.6 'JetBrains Mono', monospace;
+  white-space: pre;
+  overflow: hidden;
+  user-select: none;
+}
+.impl-editor-wrap textarea.impl-code-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  min-height: 20rem;
+  resize: none;
+}
+.impl-editor-wrap:focus-within { outline: 2px solid #315C4C; outline-offset: 2px; }
+.impl-results { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 16px; }
+.impl-help { margin: 12px 0; }
+.implementation-stage { min-width: 0; }

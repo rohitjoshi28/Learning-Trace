@@ -7,7 +7,62 @@
 (function (global) {
   'use strict';
 
-  const recentKeysByScope = {};
+  const HISTORY_KEY = 'pt_qhist_v1';
+  const memoryHistory = { loops: [], strings: [], lists: [] };
+
+  function emptyHistory() {
+    return { loops: [], strings: [], lists: [] };
+  }
+
+  function topicKey(topicSlug) {
+    if (topicSlug === 'strings' || topicSlug === 'lists' || topicSlug === 'loops') return topicSlug;
+    return 'loops';
+  }
+
+  let storageAvailable = true;
+
+  function readHistory() {
+    if (!storageAvailable) return { loops: memoryHistory.loops.slice(), strings: memoryHistory.strings.slice(), lists: memoryHistory.lists.slice() };
+    const hist = emptyHistory();
+    try {
+      const raw = global.localStorage.getItem(HISTORY_KEY);
+      if (!raw) return hist;
+      const parsed = JSON.parse(raw);
+      ['loops', 'strings', 'lists'].forEach(function (key) {
+        if (Array.isArray(parsed[key])) {
+          hist[key] = parsed[key].filter(function (id) { return typeof id === 'string'; }).slice(-80);
+        }
+      });
+    } catch (e) {
+      storageAvailable = false;
+      return {
+        loops: memoryHistory.loops.slice(),
+        strings: memoryHistory.strings.slice(),
+        lists: memoryHistory.lists.slice()
+      };
+    }
+    return hist;
+  }
+
+  function writeHistory(hist) {
+    memoryHistory.loops = hist.loops.slice();
+    memoryHistory.strings = hist.strings.slice();
+    memoryHistory.lists = hist.lists.slice();
+    try {
+      global.localStorage.setItem(HISTORY_KEY, JSON.stringify({
+        loops: hist.loops,
+        strings: hist.strings,
+        lists: hist.lists
+      }));
+    } catch (e) {
+      storageAvailable = false;
+      // Storage can be blocked. The in-memory copy still avoids repeats this session.
+    }
+  }
+
+  function clearHistory() {
+    writeHistory(emptyHistory());
+  }
 
   function pickRandom(arr) {
     return arr[Math.floor(Math.random() * arr.length)];
@@ -26,6 +81,68 @@
   }
 
   const TEMPLATES = [
+    {
+      id: 'tpl-loops-while-empty', topicSlug: 'loops', topic: 'Loops',
+      lessonId: 'loops-while', difficulty: 'Easy', title: 'A loop that never starts',
+      generate: function () {
+        const n = pickRandom([0, -2, -5]);
+        return {
+          id: 'while-empty-' + n, signature: this.id + ':' + n,
+          title: this.title, topic: this.topic, difficulty: this.difficulty,
+          description: 'Check the condition before the first iteration.',
+          trackedVariables: ['n', 'hits'],
+          code: 'n = ' + n + '\nhits = 0\nwhile n > 0:\n    hits += 1\n    n -= 1',
+          trace: [
+            makeStep(1, 1, 'n = ' + n, {}, {n: n}, 'Set the initial value of n.', true),
+            makeStep(2, 2, 'hits = 0', {n: n}, {n: n, hits: 0}, 'Start the counter at zero.', true),
+            makeStep(3, 3, 'while n > 0:', {n: n, hits: 0}, {n: n, hits: 0}, 'The condition is false immediately, so the body is skipped.', false)
+          ],
+          predictionTask: {prompt: 'What is hits when the condition is tested?', targetVar: 'hits', valueType: 'number', placeholder: 'e.g. 0', checkpoints: [{label: 'At loop exit', step: 3}]}
+        };
+      }
+    },
+    {
+      id: 'tpl-strings-boundary', topicSlug: 'strings', topic: 'Strings',
+      lessonId: 'strings-indexing', difficulty: 'Medium', title: 'Read both ends of a string',
+      generate: function () {
+        const word = pickRandom(['loop', 'code', 'list']);
+        const first = word[0], last = word[word.length - 1];
+        return {
+          id: 'string-ends-' + word, signature: this.id + ':' + word,
+          title: this.title, topic: this.topic, difficulty: this.difficulty,
+          description: 'Track how positive and negative indexes select characters.',
+          trackedVariables: ['word', 'pair'],
+          code: 'word = "' + word + '"\npair = word[-1] + word[0]',
+          trace: [
+            makeStep(1, 1, 'word = "' + word + '"', {}, {word: word}, 'Assign the word.', true),
+            makeStep(2, 2, 'pair = word[-1] + word[0]', {word: word}, {word: word, pair: last + first}, 'Read the last character, then the first, and join them in that order.', false)
+          ],
+          predictionTask: {prompt: 'What is pair after the assignment?', targetVar: 'pair', valueType: 'string', placeholder: 'e.g. ab', checkpoints: [{label: 'After joining', step: 2}]}
+        };
+      }
+    },
+    {
+      id: 'tpl-lists-swap', topicSlug: 'lists', topic: 'Lists',
+      lessonId: 'lists-basics', difficulty: 'Medium', title: 'Swap list elements with a temporary value',
+      generate: function () {
+        const a = pickRandom([1, 2, 3]), b = a + 4;
+        return {
+          id: 'list-swap-' + a, signature: this.id + ':' + a,
+          title: this.title, topic: this.topic, difficulty: this.difficulty,
+          description: 'Track the list after each replacement.',
+          trackedVariables: ['items', 'saved'],
+          code: 'items = [' + a + ', ' + b + ']\nsaved = items[0]\nitems[0] = items[1]\nitems[1] = saved',
+          trace: [
+            makeStep(1, 1, 'items = [' + a + ', ' + b + ']', {}, {items: [a,b]}, 'Create the list.', true),
+            makeStep(2, 2, 'saved = items[0]', {items: [a,b]}, {items: [a,b], saved: a}, 'Save the first value before overwriting it.', true),
+            makeStep(3, 3, 'items[0] = items[1]', {items: [a,b], saved: a}, {items: [b,b], saved: a}, 'Replace index 0 with the value at index 1.', true),
+            makeStep(4, 4, 'items[1] = saved', {items: [b,b], saved: a}, {items: [b,a], saved: a}, 'Restore the saved value at index 1.', false)
+          ],
+          predictionTask: {prompt: 'What does items contain after each replacement?', targetVar: 'items', valueType: 'list', placeholder: 'e.g. [2, 2]', checkpoints: [{label: 'First replacement', step: 3}, {label: 'Second replacement', step: 4}]}
+        };
+      }
+    },
+
     // ---------- LOOPS ----------
     {
       id: 'tpl-loops-range-step',
@@ -793,30 +910,33 @@
       return !opts.topicSlug || tpl.topicSlug === opts.topicSlug;
     });
 
-    const scopeKey = (opts.topicSlug || 'all') + '|' + (opts.lessonId || 'any') + '|' + (opts.difficulty || 'all');
-    const recentList = recentKeysByScope[scopeKey] || [];
-
+    if (!pool.length) return null;
+    const key = topicKey(opts.topicSlug || pool[0].topicSlug);
+    const history = readHistory();
+    const recent = history[key];
+    let available = pool.filter(function (tpl) { return recent.indexOf(tpl.id) === -1; });
+    if (!available.length) {
+      const ids = pool.map(function (tpl) { return tpl.id; });
+      history[key] = recent.filter(function (id) { return ids.indexOf(id) === -1; });
+      available = pool.slice();
+      if (available.length > 1) {
+        const last = recent[recent.length - 1];
+        available = available.filter(function (tpl) { return tpl.id !== last; });
+      }
+    }
     let candidate = null;
-    for (let attempt = 0; attempt < 16; attempt++) {
-      const tpl = pickRandom(pool);
+    const remaining = available.slice();
+    while (remaining.length && !candidate) {
+      const tpl = pickRandom(remaining);
+      remaining.splice(remaining.indexOf(tpl), 1);
       const q = tpl.generate();
-      if (!validateQuestion(q)) continue;
-      if (recentList.indexOf(q.signature) === -1) {
+      if (validateQuestion(q)) {
         candidate = q;
-        break;
-      }
-      if (!candidate || q.signature !== recentList[recentList.length - 1]) {
-        candidate = q;
+        history[key].push(tpl.id);
       }
     }
+    if (candidate) writeHistory(history);
 
-    if (candidate) {
-      recentList.push(candidate.signature);
-      if (recentList.length > 5) {
-        recentList.shift();
-      }
-      recentKeysByScope[scopeKey] = recentList;
-    }
     return candidate;
   }
 

@@ -38,7 +38,7 @@
       "how": "range(start, stop) generates numbers starting at start and stopping BEFORE stop. Each number is assigned to the loop variable in turn.",
       "when": "Use a for loop with range() when you know how many times you want to repeat or need a sequence of numbers.",
       "mistake": "Assuming range(1, 5) includes 5. It actually produces 1, 2, 3, 4.",
-      "miniCode": "for n in range(1, 4):\n    total += n  # runs for n = 1, 2, 3"
+      "miniCode": "total = 0\nfor n in range(1, 4):\n    total += n  # runs for n = 1, 2, 3"
     },
     "example": {
       "title": "Summing numbers with range(1, 4)",
@@ -159,7 +159,7 @@
     },
     "guided": {
       "type": "predict-value",
-      "prompt": "Complete the missing expression so the loop prints 2, 4, 6 (using a step of 2), and predict the final value of count.",
+      "prompt": "Trace the loop and predict the final value of count.",
       "codeBefore": "count = 0\nfor x in range(2, 7, 2):\n    count += 1",
       "question": "How many times does the loop body execute (what is the final value of count)?",
       "valueType": "number",
@@ -3337,6 +3337,18 @@
     }
   }
 ];
+
+  // The variable whose final value is checked for each implementation.
+  const resultNames = {
+    'loops-for-range': 'total', 'loops-while': 'coins',
+    'loops-break-continue': 'total', 'loops-nested': 'pairs',
+    'strings-indexing': 'code', 'strings-iteration': 'count',
+    'strings-reassignment': 'clean', 'lists-basics': 'nums',
+    'lists-append': 'positives', 'lists-operations': 'log'
+  };
+  LESSONS.forEach(function (lesson) {
+    lesson.implement.resultNames = [resultNames[lesson.id]];
+  });
 
   global.PythonTrace = global.PythonTrace || {};
   global.PythonTrace.Curriculum = {

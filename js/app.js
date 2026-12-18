@@ -22,7 +22,7 @@
     const notesContentEl = document.getElementById('notes-content');
     const exerciseDetailEl = document.getElementById('exercise-detail-content');
 
-    // Conditional Navigation State (in-memory only: browser refresh always resets to homepage State A)
+    // Navigation visibility follows the current route.
     let topicUnlocked = false;
     function setTopicUnlocked(unlocked) {
       topicUnlocked = Boolean(unlocked);
@@ -30,19 +30,6 @@
       document.body.classList.toggle('nav-state-learning', topicUnlocked);
     }
 
-    // Clear any leftover sessionStorage unlock flag and reset to homepage on load/refresh
-    try {
-      global.sessionStorage.removeItem('pt_topic_unlocked');
-    } catch (e) {
-      // Ignore storage errors
-    }
-    if (global.location.hash && global.location.hash !== '#home') {
-      if (global.history && typeof global.history.replaceState === 'function') {
-        global.history.replaceState(null, '', '#home');
-      } else {
-        global.location.hash = '#home';
-      }
-    }
     setTopicUnlocked(false);
 
     // Topic Selection Modal
@@ -67,6 +54,7 @@
       });
       if (continueBtn) continueBtn.disabled = true;
       document.body.classList.add('modal-is-open');
+      document.querySelectorAll('body > header, body > main, body > footer, body > .skip-link').forEach(function (el) { el.inert = true; });
       modal.removeAttribute('hidden');
       if (topicOptions[0]) topicOptions[0].focus();
     }
@@ -75,6 +63,7 @@
       if (!modal) return;
       modal.setAttribute('hidden', '');
       document.body.classList.remove('modal-is-open');
+      document.querySelectorAll('body > header, body > main, body > footer, body > .skip-link').forEach(function (el) { el.inert = false; });
       if (lastTriggerBtn) lastTriggerBtn.focus();
     }
 
@@ -109,7 +98,14 @@
       });
 
       document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && !modal.hasAttribute('hidden')) {
+        if (modal.hasAttribute('hidden')) return;
+        if (e.key === 'Tab') {
+          const items = Array.from(modal.querySelectorAll('button:not([disabled]), a[href], [tabindex="0"]'));
+          const first = items[0], last = items[items.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+        if (e.key === 'Escape') {
           closeModal();
         }
       });
@@ -138,8 +134,7 @@
           if (!selectedTopic) return;
           const target = selectedTopic;
           setTopicUnlocked(true);
-          modal.setAttribute('hidden', '');
-          document.body.classList.remove('modal-is-open');
+          closeModal();
           global.location.hash = '#' + target;
         });
       }

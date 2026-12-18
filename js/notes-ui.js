@@ -25,7 +25,7 @@
         '<p class="eyebrow">Embedded PDF Viewer Ready</p>' +
         '<h2 class="panel-heading">Full Python Notes PDF</h2>' +
         '<p class="section-desc" style="max-width:560px;margin:0 auto 14px;">' +
-        'This dedicated reader view is prepared for the complete Python &amp; DSA reference PDF. ' +
+        'This dedicated reader view is prepared for the Python Trace notes PDF. ' +
         'Once the PDF file is placed in the repository and configured in <code>FULL_NOTES_PDF_URL</code>, it will render directly inside this frame.' +
         '</p>' +
         '<p class="meta-text">Reading happens directly inside Python Trace. Download controls are intentionally disabled.</p>' +
@@ -75,28 +75,29 @@
       const pointsHtml = (note.points || []).map(function (pt) {
         return '<li>' + escapeHtml(pt) + '</li>';
       }).join('');
-      const mistakesHtml = (note.mistakes || []).length
-        ? '<div class="mistake-callout"><strong>Common mistake:</strong> ' + escapeHtml(note.mistakes[0]) + '</div>'
-        : '';
+      const mistakesHtml = '<h3>Common mistakes</h3><ul class="objectives-list">' +
+        (note.mistakes || []).map(function (m) { return '<li>' + escapeHtml(m) + '</li>'; }).join('') + '</ul>';
       const codeHtml = note.code && ExercisesUI
         ? '<div style="margin:14px 0;">' + ExercisesUI.renderCodeBlock(note.code, 'notes_example.py', null, null) + '</div>'
         : '';
-      const lessonLink = note.lessonRoute
-        ? '<a href="#' + escapeHtml(note.lessonRoute) + '" class="btn btn-primary btn-sm" data-nav="' + escapeHtml(note.lessonRoute) + '">Open Interactive Lesson &rarr;</a>'
-        : '';
-      const statusBadge = note.status === 'pending'
-        ? '<span class="badge badge-medium">Upcoming Track</span>'
-        : '<span class="badge badge-easy">Available</span>';
-
+      const lessonLink = (note.lessonLinks || []).map(function (link) {
+        return '<a href="#' + escapeHtml(link.href) + '" class="btn btn-secondary btn-sm" data-nav="' +
+          escapeHtml(link.href) + '">' + escapeHtml(link.label) + ' &rarr;</a>';
+      }).join(' ');
       return (
         '<article class="note-card" id="' + escapeHtml(note.id) + '">' +
         '<div class="note-card-head">' +
         '<span class="meta-text">' + escapeHtml(catObj ? catObj.name : '') + '</span>' +
-        statusBadge +
         '</div>' +
         '<h2 class="note-card-title">' + escapeHtml(note.title) + '</h2>' +
         '<p class="section-desc">' + escapeHtml(note.summary) + '</p>' +
-        codeHtml +
+        '<p class="section-desc">' + escapeHtml(note.concept || '') + '</p>' +
+        '<h3>Syntax</h3>' +
+        (note.syntax && ExercisesUI ? ExercisesUI.renderCodeBlock(note.syntax, 'syntax.py', null, null) : '') +
+        '<h3>Example</h3>' + codeHtml +
+        '<h3>Important rules</h3><ul class="objectives-list">' +
+        (note.rules || []).map(function (rule) { return '<li>' + escapeHtml(rule) + '</li>'; }).join('') +
+        '</ul><h3>Key points</h3>' +
         (pointsHtml ? '<ul class="objectives-list">' + pointsHtml + '</ul>' : '') +
         mistakesHtml +
         (lessonLink ? '<div class="note-card-footer">' + lessonLink + '</div>' : '') +
@@ -108,10 +109,10 @@
       '<div class="notes-top-bar">' +
       '<div>' +
       '<p class="eyebrow">Public Reference Library</p>' +
-      '<h1 class="page-title">Python &amp; DSA Notes</h1>' +
+      '<h1 class="page-title">Python Notes</h1>' +
       '<p class="section-desc">Structured topic-wise notes with code examples, key points, and common mistakes.</p>' +
       '</div>' +
-      '<a href="#notes/pdf" class="btn btn-primary" data-nav="notes/pdf">Open Full Python Notes PDF</a>' +
+      '<a href="#notes/pdf" class="btn btn-primary" data-nav="notes/pdf">Open PDF viewer</a>' +
       '</div>' +
       '<div class="notes-layout">' +
       '<aside class="notes-sidebar" aria-label="Note categories">' +
