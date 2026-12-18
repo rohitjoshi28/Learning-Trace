@@ -81,6 +81,119 @@
     };
   }
 
+  // Build a trace for a short program whose statements and resulting values are known.
+  function traceQuestion(template, code, events, target, type, prompt) {
+    let values = {};
+    const trace = events.map(function (event, index) {
+      const before = Object.assign({}, values);
+      values = Object.assign({}, values, event[1]);
+      return makeStep(index + 1, event[0], code.split('\n')[event[0] - 1].trim(),
+        before, Object.assign({}, values), event[2], index < events.length - 1);
+    });
+    return {
+      id: template.id + ':' + code, signature: template.id + ':' + code,
+      title: template.title, topic: template.topic, difficulty: template.difficulty, number: 0,
+      description: 'Trace the assignments in order before answering.',
+      trackedVariables: Object.keys(values), code: code, trace: trace,
+      predictionTask: { prompt: prompt, targetVar: target, valueType: type, placeholder: 'Your answer',
+        checkpoints: [{ label: 'Final value', step: trace.length }] }
+    };
+  }
+
+  function rangeReasoning(template, challenging) {
+    const start = pickRandom([1, 2, 3]);
+    const stop = start + pickRandom([3, 4]);
+    const code = challenging
+      ? 'total = 0\nfor i in range(' + start + ', ' + stop + '):\n    total += i\n    total *= 2'
+      : 'total = 0\ncount = 0\nfor i in range(' + start + ', ' + stop + '):\n    count += 1\n    total += i * count';
+    const events = [[1, {total: 0}, 'Initialize total.']];
+    let total = 0, count = 0;
+    if (!challenging) events.push([2, {count: 0}, 'Initialize the counter.']);
+    for (let i = start; i < stop; i++) {
+      events.push([challenging ? 2 : 3, {i: i}, 'The range supplies the next value.']);
+      if (!challenging) {
+        count++;
+        events.push([4, {count: count}, 'Record one more iteration.']);
+      }
+      total += challenging ? i : i * count;
+      events.push([challenging ? 3 : 5, {total: total}, challenging ? 'Add the current value to total.' : 'Add the current value multiplied by the iteration count.']);
+      if (challenging) {
+        total *= 2;
+        events.push([4, {total: total}, 'Double the updated total before the next pass.']);
+      }
+    }
+    return traceQuestion(template, code, events, 'total', 'number', 'What is total after the loop?');
+  }
+
+  function stringReasoning(template, challenging) {
+    const word = pickRandom(['planet', 'garden', 'silver', 'market']);
+    const code = challenging
+      ? 'word = "' + word + '"\npair = word[-2] + word[1]\nresult = pair[1] + pair[0] + word[-1]'
+      : 'word = "' + word + '"\nfirst = word[0]\nresult = word[-1] + first';
+    const events = [[1, {word: word}, 'Assign the string.']];
+    if (challenging) {
+      const pair = word[word.length - 2] + word[1];
+      events.push([2, {pair: pair}, 'Join the selected characters in order.']);
+      events.push([3, {result: pair[1] + pair[0] + word[word.length - 1]}, 'Read the pair in reverse order and append the last character.']);
+    } else {
+      events.push([2, {first: word[0]}, 'Read the first character.']);
+      events.push([3, {result: word[word.length - 1] + word[0]}, 'Join the last character and the saved first character.']);
+    }
+    return traceQuestion(template, code, events, 'result', 'string', 'What is the final value of result?');
+  }
+
+  function listReasoning(template, challenging) {
+    const a = pickRandom([1, 2, 3]), b = a + 3, c = a + 6;
+    const items = [a, b, c];
+    const code = challenging
+      ? 'items = [' + items.join(', ') + ']\nitems[0] = items[1]\nitems[1] = items[2]\nitems[2] = items[0]'
+      : 'items = [' + items.join(', ') + ']\nitems[0] = items[2]\nitems[2] = items[1]';
+    const events = [[1, {items: items.slice()}, 'Create the list.']];
+    items[0] = items[challenging ? 1 : 2];
+    events.push([2, {items: items.slice()}, 'Read the right side before replacing index 0.']);
+    if (challenging) {
+      items[1] = items[2];
+      events.push([3, {items: items.slice()}, 'Replace index 1 using the current list.']);
+      items[2] = items[0];
+      events.push([4, {items: items.slice()}, 'Read the updated index 0 before replacing index 2.']);
+    } else {
+      items[2] = items[1];
+      events.push([3, {items: items.slice()}, 'Replace index 2 with the value at index 1.']);
+    }
+    return traceQuestion(template, code, events, 'items', 'list', 'What is the final list?');
+  }
+
+  function reasoningTemplates() {
+    const groups = [
+      ['loops', 'loops-for-range', rangeReasoning, 'Trace range updates'],
+      ['strings', 'strings-indexing', stringReasoning, 'Combine string indexes'],
+      ['lists', 'lists-basics', listReasoning, 'Trace list replacements']
+    ];
+    const result = [];
+    groups.forEach(function (group) {
+      ['Medium', 'Challenging'].forEach(function (level) {
+        result.push({id: 'tpl-' + group[0] + '-reasoning-' + level.toLowerCase(),
+          topicSlug: group[0], topic: group[0][0].toUpperCase() + group[0].slice(1),
+          lessonId: group[1], difficulty: level, title: group[3],
+          generate: function () { return group[2](this, level === 'Challenging'); }});
+      });
+    });
+    result.push({
+      id: 'tpl-lists-read-index', topicSlug: 'lists', topic: 'Lists',
+      lessonId: 'lists-basics', difficulty: 'Easy', title: 'Read a list element',
+      generate: function () {
+        const items = [pickRandom([2, 3, 4]), pickRandom([5, 6, 7]), pickRandom([8, 9, 10])];
+        const index = pickRandom([0, 1, 2]);
+        const code = 'items = [' + items.join(', ') + ']\nvalue = items[' + index + ']';
+        return traceQuestion(this, code, [
+          [1, {items: items}, 'Create the list.'],
+          [2, {value: items[index]}, 'Read the element at the selected index.']
+        ], 'value', 'number', 'What is value after the assignment?');
+      }
+    });
+    return result;
+  }
+
   const TEMPLATES = [
     {
       id: 'tpl-loops-while-empty', topicSlug: 'loops', topic: 'Loops',
@@ -866,6 +979,8 @@
     }
   ];
 
+  TEMPLATES.push.apply(TEMPLATES, reasoningTemplates());
+
   function validateQuestion(q) {
     if (!q || typeof q.code !== 'string' || !q.code.trim()) return false;
     if (!q.title || !q.description || !q.predictionTask) return false;
@@ -918,7 +1033,7 @@
   function generateQuestion(options) {
     const opts = options || {};
     const eligible = eligibleTemplates(opts);
-    const pool = eligible.length ? eligible : eligibleTemplates(Object.assign({}, opts, { difficulty: 'All' }));
+    const pool = eligible;
 
     if (!pool.length) return null;
     const key = topicKey(opts.topicSlug || pool[0].topicSlug);

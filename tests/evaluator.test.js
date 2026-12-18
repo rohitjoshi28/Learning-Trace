@@ -367,6 +367,69 @@
     });
   }
 
+  function runQuizChecks() {
+    const key = 'pt_learning_progress_v2';
+    const saved = sessionStorage.getItem(key);
+    const stage = document.getElementById('test-stage');
+    try {
+      sessionStorage.removeItem(key);
+      assert(PT.QuestionGenerator.generateQuestion({topicSlug: 'loops', difficulty: 'Unknown'}) === null,
+        'Quiz: unknown difficulty does not fall back');
+      PT.Curriculum.LESSONS.forEach(function (lesson) {
+        PT.LessonEngine.renderLesson(stage, lesson.topicSlug, lesson.id, 'challenge');
+        ['Easy', 'Medium', 'Challenging'].forEach(function (level) {
+          const button = stage.querySelector('[data-ch-diff="' + level + '"]');
+          assert(button && !button.disabled, lesson.id + ': ' + level + ' available');
+          button.click();
+          const question = JSON.parse(sessionStorage.getItem(key))[lesson.id].challengeQuestion;
+          assert(question.difficulty === level, lesson.id + ': ' + level + ' matches');
+        });
+      });
+      const lesson = PT.Curriculum.LESSONS[0];
+      PT.LessonEngine.renderLesson(stage, lesson.topicSlug, lesson.id, 'challenge');
+      const inputs = stage.querySelectorAll('[data-cp-idx]');
+      inputs.forEach(function (input) { input.value = '99999'; input.dispatchEvent(new Event('input', {bubbles: true})); });
+      stage.querySelector('[data-prediction-form]').dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+      assert(stage.querySelector('[data-quiz-counts]').textContent.includes('Solved: 0'), 'Quiz: incorrect does not count');
+      stage.querySelector('[data-new-variation]').click();
+      stage.querySelector('[data-quiz-prev]').click();
+      assert(Boolean(stage.querySelector('.feedback-banner.is-error')), 'Quiz: previous result restored');
+      stage.querySelector('[data-quiz-current]').click();
+      assert(Boolean(stage.querySelector('[data-cp-idx]')), 'Quiz: current question restored');
+    } finally {
+      if (saved === null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, saved);
+    }
+  }
+
+  async function runSubmissionRaceChecks() {
+    const key = 'pt_learning_progress_v2';
+    const saved = sessionStorage.getItem(key);
+    const original = PT.PythonRunner.checkImplementation;
+    const stage = document.getElementById('test-stage');
+    const lesson = PT.Curriculum.LESSONS[0];
+    let finish;
+    try {
+      sessionStorage.removeItem(key);
+      PT.PythonRunner.checkImplementation = function () {
+        return new Promise(function (resolve) { finish = resolve; });
+      };
+      PT.LessonEngine.renderLesson(stage, lesson.topicSlug, lesson.id, 'implement');
+      stage.querySelector('[data-impl-form]').dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+      assert(stage.querySelector('[data-impl-editor]').readOnly, 'Implementation: editor locked during check');
+      stage.querySelector('[data-stage="guided"]').click();
+      stage.querySelector('[data-stage="implement"]').click();
+      assert(stage.querySelector('[data-impl-editor]').readOnly &&
+        stage.querySelector('[data-impl-form] [type="submit"]').disabled, 'Implementation: check remains locked after navigation');
+      finish({status: 'correct', message: 'Verified'});
+      await new Promise(function (resolve) { setTimeout(resolve, 0); });
+      assert(!stage.querySelector('[data-impl-editor]').readOnly &&
+        Boolean(stage.querySelector('.impl-results.is-success')), 'Implementation: result restored and editor unlocked');
+    } finally {
+      PT.PythonRunner.checkImplementation = original;
+      if (saved === null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, saved);
+    }
+  }
+
   async function runProgressChecks() {
     const key = 'pt_learning_progress_v2';
     const previous = sessionStorage.getItem(key);
@@ -631,6 +694,8 @@
     await runPythonChecks();
     await runNotesChecks();
     await runContentChecks();
+    await runSubmissionRaceChecks();
+    runQuizChecks();
     await runProgressChecks();
     await runDocumentStateChecks();
     runLosslessHighlightingAndThemeTests();

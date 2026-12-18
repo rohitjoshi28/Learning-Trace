@@ -251,6 +251,8 @@
   }
 
   function renderLesson(container, topicSlug, lessonId, initialStage) {
+    const owner = {};
+    container.lessonRenderOwner = owner;
     if (!container || !Curriculum) return;
     const lesson = Curriculum.LESSONS.find(function (l) {
       return l.topicSlug === topicSlug && l.id === lessonId;
@@ -286,6 +288,8 @@
       challengeDiff: progress.challengeDifficulty || 'All',
       currentChallenge: progress.challengeQuestion || null,
       challengeNotice: '',
+      historyIndex: null,
+      challengeDraft: null,
       revisionChallenge: null,
       revisionInput: '',
       revisionResult: null,
@@ -303,6 +307,65 @@
         challengeMistakes: []
       }
     };
+
+    const practiceStages = ['guided', 'implement', 'challenge'];
+    function currentPracticeKey() {
+      return state.stage === 'challenge' ? 'challenge:' + (state.currentChallenge && state.currentChallenge.instanceId) : state.stage;
+    }
+    function practiceHistory() { return progress.practiceHistory || []; }
+    function recordPractice(entry) {
+      const latest = readProgress()[lessonId] || {};
+      const history = (latest.practiceHistory || practiceHistory()).filter(function (item) { return item.key !== entry.key; });
+      history.push(entry);
+      progress.practiceHistory = history;
+      saveProgress(lessonId, { practiceHistory: history });
+    }
+    function previousIndex() {
+      if (state.historyIndex !== null) return state.historyIndex - 1;
+      const history = practiceHistory();
+      let i = history.length - 1;
+      while (i >= 0 && history[i].key === currentPracticeKey()) i--;
+      return i;
+    }
+    function quizCounts() {
+      return { total: practiceStages.length,
+        solved: Number(Boolean(progress.guidedCorrect)) + Number(Boolean(progress.implCorrect)) +
+          Number(Boolean(progress.challengeEarned || progress.challengeCorrect)) };
+    }
+    function refreshQuizCounts() {
+      const counts = quizCounts();
+      const el = container.querySelector('[data-quiz-counts]');
+      if (el) el.textContent = 'Total Questions: ' + counts.total + ' · Solved: ' + counts.solved + ' · Remaining: ' + (counts.total - counts.solved);
+    }
+    function renderQuizBar() {
+      if (practiceStages.indexOf(state.stage) < 0) return '';
+      const counts = quizCounts();
+      const entry = state.historyIndex === null ? null : practiceHistory()[state.historyIndex];
+      const stage = entry ? entry.stage : state.stage;
+      const names = { guided: 'Guided Practice', implement: 'Implementation', challenge: 'Challenge' };
+      return '<section class="quiz-status" aria-label="Quiz progress">' +
+        '<div><strong>Question ' + (practiceStages.indexOf(stage) + 1) + ' / ' + counts.total + ' · ' + names[stage] + '</strong>' +
+        (stage === 'challenge' ? ' <span class="meta-text">· ' + escapeHtml(entry ? entry.difficulty : state.currentChallenge ? state.currentChallenge.difficulty : state.challengeDiff) + '</span>' : '') + '</div>' +
+        '<p class="meta-text" data-quiz-counts aria-live="polite">Total Questions: ' + counts.total + ' · Solved: ' + counts.solved + ' · Remaining: ' + (counts.total - counts.solved) + '</p>' +
+        '<div class="quiz-actions"><button type="button" class="btn btn-secondary btn-sm" data-quiz-prev ' + (previousIndex() < 0 ? 'disabled' : '') + '>Previous</button>' +
+        (entry ? '<button type="button" class="btn btn-primary btn-sm" data-quiz-current>Return to current question</button>' : '') + '</div>' +
+        '<p class="meta-text">Challenge variations share one quiz question slot.</p></section>';
+    }
+    function renderHistory() {
+      const entry = practiceHistory()[state.historyIndex];
+      if (!entry) return '';
+      return '<div class="stage-card"><h2 class="panel-heading">Previously submitted question</h2>' +
+        '<p class="section-desc">' + escapeHtml(entry.prompt) + '</p>' +
+        ExercisesUI.renderCodeBlock(entry.code, entry.stage === 'implement' ? 'submitted.py' : 'previous_question.py', null, null) +
+        (entry.format ? ExercisesUI.renderAnswerFormat(entry.format) : '') +
+        (entry.details ? '<p class="meta-text">' + escapeHtml(entry.details) + '</p>' : '') +
+        (entry.answers ? '<ul class="review-list">' + entry.answers.map(function (a) {
+          return '<li>' + escapeHtml(a.label) + ' · <code>' + escapeHtml(a.value) + '</code></li>';
+        }).join('') + '</ul>' :
+          '<p class="meta-text">Submitted answer · <code>' + escapeHtml(entry.stage === 'implement' ? 'See submitted code above' : entry.answer) + '</code></p>') +
+        '<div class="feedback-banner ' + (entry.correct ? 'is-success' : 'is-error') + '" role="status"><p class="feedback-title">' +
+        (entry.correct ? 'Correct' : 'Incorrect') + '</p><p class="feedback-body">' + escapeHtml(entry.message || '') + '</p></div></div>';
+    }
 
     function renderStageBar() {
       return (
@@ -488,6 +551,9 @@
       state.performance.challengeAttempts = 0;
       state.performance.challengeCorrectRuns = 0;
       state.performance.challengeMistakes = [];
+      progress.challengeVersion = (progress.challengeVersion || 0) + 1;
+      state.historyIndex = null;
+      state.challengeDraft = null;
       progress.challengeQuestion = next;
       progress.challengeSubmission = null;
       progress.challengeId = next ? next.instanceId : null;
@@ -499,7 +565,8 @@
     }
 
     function ensureChallenge() {
-      if (!state.currentChallenge) startChallenge();
+      if (!state.currentChallenge || (state.challengeDiff !== 'All' &&
+          state.currentChallenge.difficulty !== state.challengeDiff)) startChallenge();
     }
 
     function renderChallengeStage() {
@@ -520,7 +587,7 @@
         (state.challengeNotice ? '<p class="notice-box" role="status">' + escapeHtml(state.challengeNotice) + '</p>' : '') +
         (state.currentChallenge ? '<div id="lesson-challenge-mount"></div>' : '<p class="notice-box">No challenge is available. Select New Question Variation to try again.</p>') +
         '<div class="challenge-variation-action">' +
-        '<span>Practise with another version of this challenge.</span>' +
+        '<span>Challenge version ' + (progress.challengeVersion || 1) + ' · Practise with another version.</span>' +
         '<button type="button" class="btn btn-primary" data-new-variation>New Question Variation</button>' +
         '</div>' +
         '<div class="stage-nav-footer">' +
@@ -682,7 +749,8 @@
       }
 
       let bodyHtml = '';
-      if (state.stage === 'learn') bodyHtml = renderLearnStage();
+      if (state.historyIndex !== null) bodyHtml = renderHistory();
+      else if (state.stage === 'learn') bodyHtml = renderLearnStage();
       else if (state.stage === 'example') bodyHtml = renderExampleStage();
       else if (state.stage === 'guided') bodyHtml = renderGuidedStage();
       else if (state.stage === 'implement') bodyHtml = renderImplementStage();
@@ -712,7 +780,16 @@
         '</div>' +
         '</div>' +
         renderStageBar() +
+        renderQuizBar() +
         bodyHtml;
+
+      const prevQuiz = container.querySelector('[data-quiz-prev]');
+      if (prevQuiz) prevQuiz.addEventListener('click', function () {
+        const index = previousIndex();
+        if (index >= 0) { state.historyIndex = index; render(); }
+      });
+      const currentQuiz = container.querySelector('[data-quiz-current]');
+      if (currentQuiz) currentQuiz.addEventListener('click', function () { state.historyIndex = null; render(); });
 
       // Bind stage navigation
       container.querySelectorAll('[data-stage], [data-go-stage]').forEach(function (btn) {
@@ -720,6 +797,7 @@
           const target = btn.getAttribute('data-stage') || btn.getAttribute('data-go-stage');
           if (target === 'review' && !progress.challengeSubmitted) return;
           state.stage = target;
+          state.historyIndex = null;
           render();
           global.scrollTo(0, 0);
         });
@@ -804,6 +882,9 @@
             state.performance.guidedMistakes.push({ answer: state.guidedInput.trim(), expected: g.expected, message: g.explanation });
           }
           state.guidedResult.answer = state.guidedInput;
+          recordPractice({ key: 'guided', stage: 'guided', prompt: g.prompt + ' ' + g.question, code: g.codeBefore,
+            format: g.valueType === 'number' && Number.isInteger(g.expected) ? 'integer' : g.valueType, answer: state.guidedInput, correct: state.guidedResult.correct,
+            message: state.guidedResult.correct ? g.explanation : state.guidedResult.message });
           state.guidedRetrying = false;
           progress.guidedSubmission = Object.assign({}, state.guidedResult, { retrying: false });
           saveProgress(lessonId, { guidedSubmission: progress.guidedSubmission, guidedCorrect: Boolean(progress.guidedCorrect) });
@@ -863,9 +944,22 @@
           highlight.scrollLeft = editor.scrollLeft;
         }
         editor.value = state.implCode;
+        editor.readOnly = state.implBusy;
+        run.disabled = submit.disabled = reset.disabled = state.implBusy;
+        if (state.implBusy) results.textContent = 'Running Python…';
+        if (state.implResult && !state.implBusy) {
+          results.className = 'impl-results feedback-banner ' + (state.implResult.correct ? 'is-success' : 'is-error');
+          results.innerHTML = '<p class="feedback-title">' + (state.implResult.correct ? 'Correct' : 'Incorrect') +
+            '</p><p class="feedback-body">' + escapeHtml(state.implResult.message) + '</p>';
+        }
         syncEditor();
         editor.parentElement.classList.add('has-highlight');
-        editor.addEventListener('input', function () { syncEditor(); scheduleDiagnostics(); });
+        editor.addEventListener('input', function () {
+          state.implResult = null;
+          results.className = 'impl-results';
+          results.textContent = 'Code changed. Submit to check the new version.';
+          syncEditor(); scheduleDiagnostics();
+        });
         scheduleDiagnostics();
         editor.addEventListener('scroll', function () {
           gutter.scrollTop = editor.scrollTop;
@@ -893,7 +987,7 @@
         });
         if (PT.PythonRunner) {
           Promise.resolve().then(function () { return PT.PythonRunner.ensureReady(); }).then(function () {
-            if (results.isConnected && !state.implBusy) results.textContent = 'Python is ready.';
+            if (results.isConnected && !state.implBusy && results.textContent === 'Python loads when this stage opens.') results.textContent = 'Python is ready.';
           }).catch(function (err) {
             if (results.isConnected && !state.implBusy) results.textContent = 'Python could not load. Check your connection and use Run Code to retry. ' + err.message;
           });
@@ -904,6 +998,7 @@
           clearTimeout(diagnosticTimer);
           diagnosticVersion++;
           const code = editor.value;
+          editor.readOnly = true;
           run.disabled = submit.disabled = reset.disabled = true;
           results.className = 'impl-results';
           results.textContent = 'Running Python…';
@@ -919,11 +1014,16 @@
                 '<p class="feedback-body">' + escapeHtml(result.message) +
                 (correct ? ' Your code produced the required result on the tested inputs.' : hint ? ' Hint: ' + escapeHtml(hint) : '') +
                 (result.stdout ? ' Program output: ' + escapeHtml(result.stdout) : '') + '</p>';
+              state.implResult = correct || incorrect ? { correct: correct, message: result.message } : null;
+              if (correct || incorrect) recordPractice({ key: 'implement', stage: 'implement', prompt: lesson.implement.prompt,
+                code: code, format: 'code', correct: correct, message: result.message });
+              refreshQuizCounts();
               state.performance.implAttempts += 1;
               if (result.status === 'correct') {
                 state.performance.implCorrect = true;
                 progress.implCorrect = true;
                 saveProgress(lessonId, { implCorrect: true });
+                refreshQuizCounts();
               }
               else state.performance.implMistakes.push({message: result.message});
             } else {
@@ -934,8 +1034,11 @@
             results.textContent = err.message || 'Python could not run.';
           } finally {
             state.implBusy = false;
+            editor.readOnly = false;
             run.disabled = submit.disabled = reset.disabled = false;
-            scheduleDiagnostics();
+            if (!results.isConnected && container.lessonRenderOwner === owner &&
+                state.stage === 'implement' && state.historyIndex === null) render();
+            else if (editor.isConnected) scheduleDiagnostics();
           }
         }
         run.addEventListener('click', function () { execute(false); });
@@ -946,6 +1049,7 @@
           scheduleDiagnostics();
           results.className = 'impl-results';
           results.textContent = 'Code reset.';
+          state.implResult = null;
           editor.focus();
         });
         reveal.addEventListener('click', function () {
@@ -966,7 +1070,10 @@
           ExercisesUI.mountInteractiveLab(mountEl, state.currentChallenge, {
             headingLevel: 'h2',
             headingId: 'challenge-heading',
+            questionNumber: 3,
             initialSubmission: progress.challengeSubmission,
+            initialDraft: state.challengeDraft,
+            onDraftChange: function (inputs) { state.challengeDraft = inputs; },
             onRetry: function () {
               if (!progress.challengeSubmission || progress.challengeSubmission.instanceId !== state.currentChallenge.instanceId) return;
               progress.challengeSubmission.retrying = true;
@@ -987,7 +1094,20 @@
                 progress.challengeCorrect = true;
                 progress.challengeEarned = true;
               }
+              recordPractice({ key: 'challenge:' + state.currentChallenge.instanceId, stage: 'challenge',
+                difficulty: state.currentChallenge.difficulty, prompt: state.currentChallenge.predictionTask.prompt,
+                details: state.currentChallenge.title + ' · ' + state.currentChallenge.description,
+                answers: evaluation.results.map(function (r) { return {label: r.label, value: r.rawInput}; }),
+                code: state.currentChallenge.code,
+                format: state.currentChallenge.predictionTask.valueType === 'number' &&
+                  Number.isInteger(state.currentChallenge.trace[state.currentChallenge.predictionTask.checkpoints[0].step - 1].after[state.currentChallenge.predictionTask.targetVar])
+                  ? 'integer' : state.currentChallenge.predictionTask.valueType,
+                answer: evaluation.results.map(function (r) { return r.rawInput; }).join(' · '),
+                correct: valid && evaluation.allCorrect,
+                message: valid && evaluation.allCorrect ? 'All predictions match the trace.' :
+                  (evaluation.firstError ? evaluation.firstError.explanation : 'Check the answer format.') });
               saveProgress(lessonId, progress);
+              refreshQuizCounts();
               container.querySelectorAll('[data-stage="review"], [data-review-next]').forEach(function (el) {
                 el.disabled = !valid;
               });
@@ -1006,7 +1126,9 @@
         }
         container.querySelectorAll('[data-ch-diff]').forEach(function (btn) {
           btn.addEventListener('click', function () {
-            state.challengeDiff = btn.getAttribute('data-ch-diff');
+            const selected = btn.getAttribute('data-ch-diff');
+            if (selected === state.challengeDiff) return;
+            state.challengeDiff = selected;
             startChallenge();
             render();
           });

@@ -322,7 +322,9 @@
     const previous = restored && restored.status === 'evaluated' ? restored : null;
     const state = {
       submitted: Boolean(previous && !saved.retrying),
-      userInputs: previous && !saved.retrying ? saved.inputs.slice() : pt.checkpoints.map(function () { return ''; }),
+      userInputs: previous && !saved.retrying ? saved.inputs.slice() :
+        Array.isArray(opts.initialDraft) && opts.initialDraft.length === pt.checkpoints.length
+          ? opts.initialDraft.slice() : pt.checkpoints.map(function () { return ''; }),
       evaluation: previous,
       hintShown: false,
       traceVisible: true,
@@ -388,9 +390,9 @@
             return (
               '<tr class="' + rowClass + '">' +
               '<td class="checkpoint-label">' + escapeHtml(res.label) + '</td>' +
-              '<td><code>' + escapeHtml(res.rawInput || '—') + '</code></td>' +
-              '<td><code>' + escapeHtml(formatAnswerValue(res.expected, pt.valueType)) + '</code></td>' +
-              '<td><span class="eval-badge ' + statusClass + '">' + statusText + '</span></td>' +
+              '<td data-label="Your answer"><code>' + escapeHtml(res.rawInput || '—') + '</code></td>' +
+              '<td data-label="Actual"><code>' + escapeHtml(formatAnswerValue(res.expected, pt.valueType)) + '</code></td>' +
+              '<td data-label="Result"><span class="eval-badge ' + statusClass + '">' + statusText + '</span></td>' +
               '</tr>'
             );
           })
@@ -517,7 +519,7 @@
         '<div class="badge-row">' +
         '<span class="badge badge-topic">' + escapeHtml(ex.topic) + '</span>' +
         '<span class="badge ' + difficultyClass(ex.difficulty) + '">' + escapeHtml(ex.difficulty) + '</span>' +
-        '<span class="meta-text">' + (ex.number != null ? 'Exercise #' + escapeHtml(ex.number) : 'Challenge') + '</span>' +
+        '<span class="meta-text">' + (opts.questionNumber || ex.number > 0 ? 'Exercise #' + escapeHtml(opts.questionNumber || ex.number) : 'Challenge') + '</span>' +
         '</div>' +
         '<' + headingTag + ' id="' + headingId + '" class="' + headingClass + '">' + escapeHtml(ex.title) + '</' + headingTag + '>' +
         '<p class="lab-desc">' + escapeHtml(ex.description) + '</p>' +
@@ -525,7 +527,7 @@
 
         '<div class="workspace-grid">' +
         '<div class="lab-code-col">' +
-        renderCodeBlock(ex.code, 'exercise_' + String(ex.number).padStart(2, '0') + '.py', highlightLine, errorLine) +
+        renderCodeBlock(ex.code, opts.questionNumber ? 'challenge_' + opts.questionNumber + '.py' : 'exercise_' + String(ex.number || 1).padStart(2, '0') + '.py', highlightLine, errorLine) +
         '<div class="tracked-bar">' +
         '<span class="tracked-label">Tracked variables:</span>' +
         '<ul class="var-list">' + trackedHtml + '</ul>' +
@@ -538,7 +540,7 @@
         (!state.submitted && state.evaluation ? '<p class="meta-text">Previous attempt · ' + (state.evaluation.allCorrect ? 'Correct' : 'Incorrect') + '</p>' : '') +
         (!state.submitted && state.hintShown ? '<div class="notice-box"><strong>Hint:</strong> Trace the code one line at a time. Record ' + escapeHtml(pt.targetVar) + ' at each checkpoint.</div>' : '') +
         '<form class="prediction-form" data-prediction-form novalidate>' +
-        '<div class="trace-table-wrap">' +
+        '<div class="trace-table-wrap' + (!state.submitted ? ' is-editing' : ' is-reviewed') + '">' +
         '<table class="trace-table">' +
         '<thead>' + tableHead + '</thead>' +
         '<tbody>' + predictionRowsHtml + '</tbody>' +
@@ -561,6 +563,7 @@
           input.addEventListener('input', function () {
             const idx = Number(input.getAttribute('data-cp-idx'));
             state.userInputs[idx] = input.value;
+            if (typeof opts.onDraftChange === 'function') opts.onDraftChange(state.userInputs.slice());
             const errEl = container.querySelector('[data-form-error]');
             if (errEl) errEl.setAttribute('hidden', '');
           });
@@ -570,6 +573,7 @@
         if (clearBtn) {
           clearBtn.addEventListener('click', function () {
             state.userInputs = pt.checkpoints.map(function () { return ''; });
+            if (typeof opts.onDraftChange === 'function') opts.onDraftChange(state.userInputs.slice());
             render();
             const firstInput = container.querySelector('.prediction-input');
             if (firstInput) firstInput.focus();
@@ -614,6 +618,7 @@
             state.submitted = false;
             state.userInputs = pt.checkpoints.map(function () { return ''; });
             state.hintShown = false;
+            if (typeof opts.onDraftChange === 'function') opts.onDraftChange(state.userInputs.slice());
             state.activeTraceIdx = 0;
             if (typeof opts.onRetry === 'function') opts.onRetry(ex);
             render();
