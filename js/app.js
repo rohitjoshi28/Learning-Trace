@@ -166,7 +166,9 @@
         const count = document.getElementById('home-progress-count');
         const fill = document.getElementById('home-progress-fill');
         if (count) count.textContent = summary.completed + ' / ' + summary.total + ' lessons completed';
-        if (fill) fill.style.width = (summary.total ? summary.completed / summary.total * 100 : 0) + '%';
+        const activities = document.getElementById('home-activity-count');
+        if (activities) activities.textContent = summary.activitiesCompleted + ' / ' + summary.activitiesTotal + ' practice activities completed';
+        if (fill) fill.style.width = (summary.activitiesTotal ? summary.activitiesCompleted / summary.activitiesTotal * 100 : 0) + '%';
         setTopicUnlocked(topicUnlocked);
         document.title = 'Learning Trace by Rohit Joshi';
       } else if (route.view === 'curriculum') {

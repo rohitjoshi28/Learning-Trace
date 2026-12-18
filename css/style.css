@@ -2107,5 +2107,7 @@ textarea.impl-code-input {
 @media (prefers-reduced-motion: reduce) { .modal-dialog { animation: none; } }
 
 .home-progress { margin-top: 18px; max-width: 340px; }
-.home-progress .topic-progress-label { display: block; }
+.home-progress .topic-progress-label, .home-progress .meta-text { display: block; }
+.topic-progress-meta { flex-wrap: wrap; gap: 4px 12px; }
+.topic-progress-meta .meta-text { flex-basis: 100%; }
 .home-progress .studio-progress-track { margin-top: 8px; background: var(--border); }

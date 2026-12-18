@@ -382,6 +382,9 @@
       input.value = formatAnswerForInput(lesson.guided.expected);
       input.dispatchEvent(new Event('input', { bubbles: true }));
       stage.querySelector('[data-guided-form]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      assert(PT.LessonEngine.getProgressSummary().activitiesCompleted === 1, 'Progress: correct guided submission updates activity count');
+      assert(stage.querySelector('[data-activity-count]').textContent.startsWith('1 / 3'), 'Progress: lesson indicator updates immediately');
+      assert(PT.LessonEngine.getProgressSummary().completed === 0, 'Progress: one activity does not complete a lesson');
       stage.querySelector('[data-stage="implement"]').click();
       const editor = stage.querySelector('[data-impl-editor]');
       editor.value = lesson.implement.starterBefore + '\n' + lesson.implement.solution.join('\n');
@@ -393,10 +396,12 @@
       stage.querySelector('[data-stage="challenge"]').click();
       fillChallenge(true);
       stage.querySelector('[data-stage="review"]').click();
+      assert(PT.LessonEngine.getProgressSummary().activitiesCompleted === 3, 'Progress: all correct activities are counted');
       const complete = stage.querySelector('[data-complete-lesson]');
       assert(!complete.disabled, 'Progress: required activities enable completion');
       complete.click();
       assert(JSON.parse(sessionStorage.getItem(key))[lesson.id].completed, 'Progress: explicit completion recorded');
+      assert(PT.LessonEngine.getProgressSummary().completed === 1, 'Progress: completed lesson updates summary');
       assert(stage.querySelector('[data-complete-lesson]').disabled, 'Progress: duplicate completion blocked');
       PT.LessonEngine.renderTopicCurriculum(stage, 'loops');
       assert(stage.querySelector('.topic-progress-count').textContent.includes('1 / 4'), 'Progress: one completed lesson counted');

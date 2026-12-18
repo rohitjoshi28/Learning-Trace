@@ -88,6 +88,8 @@
         if (!ids.has(id) || !p || typeof p !== 'object') return;
         if (p.completed && p.guidedCorrect && p.implCorrect && p.challengeCorrect && !p.completionVersion) p.completionVersion = 3;
         if (p.completionVersion !== 3 || !p.guidedCorrect || !p.implCorrect) p.completed = false;
+        p.challengeEarned = Boolean(p.challengeEarned || p.completed ||
+          (p.challengeCorrect && p.challengeQuestion && p.challengeQuestion.instanceId && p.challengeId === p.challengeQuestion.instanceId));
         if (!p.challengeQuestion || !p.challengeQuestion.instanceId || p.challengeId !== p.challengeQuestion.instanceId) {
           delete p.challengeQuestion; delete p.challengeId;
           p.challengeSubmitted = false; p.challengeCorrect = false;
@@ -101,9 +103,44 @@
 
   function saveProgress(id, progress) {
     const data = readProgress();
-    data[id] = Object.assign({}, progress);
+    data[id] = Object.assign({}, data[id] || {}, progress);
     progressMemory = data;
     try { global.sessionStorage.setItem(COMPLETED_KEY, JSON.stringify(data)); } catch (e) { progressStorageAvailable = false; }
+    document.querySelectorAll('[data-lesson-progress]').forEach(function (el) {
+      if (el.dataset.lessonProgress !== id) return;
+      const count = activityCount(data[id]);
+      el.querySelector('[data-activity-count]').textContent = count + ' / 3 practice activities completed';
+      el.querySelector('.studio-progress-fill').style.width = (count / 3 * 100) + '%';
+    });
+    const all = summarizeProgress(Curriculum.LESSONS);
+    const homeCount = document.getElementById('home-progress-count');
+    const homeActivities = document.getElementById('home-activity-count');
+    const homeFill = document.getElementById('home-progress-fill');
+    if (homeCount) homeCount.textContent = all.completed + ' / ' + all.total + ' lessons completed';
+    if (homeActivities) homeActivities.textContent = all.activitiesCompleted + ' / ' + all.activitiesTotal + ' practice activities completed';
+    if (homeFill) homeFill.style.width = (all.activitiesTotal ? all.activitiesCompleted / all.activitiesTotal * 100 : 0) + '%';
+    document.querySelectorAll('[data-topic-progress]').forEach(function (el) {
+      const lessons = Curriculum.LESSONS.filter(function (l) { return l.topicSlug === el.dataset.topicProgress; });
+      const summary = summarizeProgress(lessons);
+      el.querySelector('.topic-progress-count').textContent = summary.completed + ' / ' + summary.total + ' lessons completed';
+      el.querySelector('.meta-text').textContent = summary.activitiesCompleted + ' / ' + summary.activitiesTotal + ' practice activities completed';
+      el.querySelector('.studio-progress-fill').style.width = (summary.activitiesTotal ? summary.activitiesCompleted / summary.activitiesTotal * 100 : 0) + '%';
+    });
+  }
+
+  function activityCount(p) {
+    if (!p) return 0;
+    return Number(Boolean(p.guidedCorrect)) + Number(Boolean(p.implCorrect)) + Number(Boolean(p.challengeEarned || p.challengeCorrect));
+  }
+
+  function summarizeProgress(lessons) {
+    const data = readProgress();
+    return {
+      completed: lessons.filter(function (l) { return data[l.id] && data[l.id].completed; }).length,
+      total: lessons.length,
+      activitiesCompleted: lessons.reduce(function (n, l) { return n + activityCount(data[l.id]); }, 0),
+      activitiesTotal: lessons.length * 3
+    };
   }
 
   function getCompletedLessons() {
@@ -157,7 +194,8 @@
     const completedCount = lessons.filter(function (l) {
       return completed.indexOf(l.id) !== -1;
     }).length;
-    const pct = lessons.length ? Math.round((completedCount / lessons.length) * 100) : 0;
+    const activitySummary = summarizeProgress(lessons);
+    const pct = activitySummary.activitiesTotal ? Math.round(activitySummary.activitiesCompleted / activitySummary.activitiesTotal * 100) : 0;
 
     const objectives = TOPIC_OBJECTIVES[topicSlug] || [];
     const objectivesHtml = objectives
@@ -195,10 +233,11 @@
       '<p class="eyebrow">Python Curriculum</p>' +
       '<h1 id="topic-heading" class="page-title">' + escapeHtml(topicMeta.name) + '</h1>' +
       '<p class="section-desc">' + escapeHtml(topicMeta.intro) + '</p>' +
-      '<div class="topic-progress-box">' +
+      '<div class="topic-progress-box" data-topic-progress="' + escapeHtml(topicSlug) + '">' +
       '<div class="topic-progress-meta">' +
       '<span class="topic-progress-label">Session Progress</span>' +
       '<span class="topic-progress-count">' + completedCount + ' / ' + lessons.length + ' lessons completed</span>' +
+      '<span class="meta-text">' + activitySummary.activitiesCompleted + ' / ' + activitySummary.activitiesTotal + ' practice activities completed</span>' +
       '</div>' +
       '<div class="studio-progress-track"><div class="studio-progress-fill" style="width:' + pct + '%;"></div></div>' +
       '</div>' +
@@ -605,6 +644,7 @@
     }
 
     function render() {
+      Object.assign(progress, readProgress()[lessonId] || {});
       state.performance.stagesVisited.add(state.stage);
       if (container.id === 'lesson-content' && global.history && typeof global.history.replaceState === 'function') {
         const targetHash = '#lesson/' + encodeURIComponent(topicSlug) + '/' + encodeURIComponent(lessonId) + '/' + state.stage;
@@ -634,6 +674,11 @@
         '<div>' +
         '<h1 id="lesson-heading" class="page-title">' + escapeHtml(lesson.title) + '</h1>' +
         '<p class="section-desc">' + escapeHtml(lesson.summary) + '</p>' +
+        '<div class="home-progress" data-lesson-progress="' + escapeHtml(lessonId) + '" aria-live="polite">' +
+        '<span class="topic-progress-label">Session Progress</span>' +
+        '<span class="meta-text" data-activity-count>' + activityCount(progress) + ' / 3 practice activities completed</span>' +
+        '<div class="studio-progress-track"><div class="studio-progress-fill" style="width:' + (activityCount(progress) / 3 * 100) + '%"></div></div>' +
+        '<p class="meta-text">Complete all three activities, then select Complete Lesson in Review.</p></div>' +
         '</div>' +
         '<a href="#' + escapeHtml(TOPIC_TO_NOTES[topicSlug] || 'notes') + '" class="btn btn-secondary btn-sm" data-nav="' + escapeHtml(TOPIC_TO_NOTES[topicSlug] || 'notes') + '">View Topic Notes</a>' +
         '</div>' +
@@ -802,7 +847,7 @@
               if (result.status === 'correct') {
                 state.performance.implCorrect = true;
                 progress.implCorrect = true;
-                saveProgress(lessonId, progress);
+                saveProgress(lessonId, { implCorrect: true });
               }
               else state.performance.implMistakes.push({message: result.message});
             } else {
@@ -847,7 +892,10 @@
                   !evaluation.results.every(function (r) { return r.validInput; })) return;
               state.performance.challengeAttempts += 1;
               progress.challengeSubmitted = true;
-              if (evaluation.allCorrect) progress.challengeCorrect = true;
+              if (evaluation.allCorrect) {
+                progress.challengeCorrect = true;
+                progress.challengeEarned = true;
+              }
               saveProgress(lessonId, progress);
               container.querySelectorAll('[data-stage="review"], [data-review-next]').forEach(function (el) {
                 el.disabled = false;
@@ -937,8 +985,7 @@
   global.PythonTrace = global.PythonTrace || {};
   global.PythonTrace.LessonEngine = {
     getProgressSummary: function () {
-      const completed = getCompletedLessons();
-      return { completed: Curriculum.LESSONS.filter(function (l) { return completed.indexOf(l.id) !== -1; }).length, total: Curriculum.LESSONS.length };
+      return summarizeProgress(Curriculum.LESSONS);
     },
     renderCurriculumExplorer: renderCurriculumExplorer,
     renderTopicCurriculum: renderTopicCurriculum,
