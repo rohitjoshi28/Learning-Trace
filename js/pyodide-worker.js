@@ -9,17 +9,33 @@ let pyodideReady = null;
 function getPyodide() {
   if (!pyodideReady) {
     importScripts('https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js');
-    pyodideReady = loadPyodide();
+    pyodideReady = loadPyodide().catch(function (err) {
+      pyodideReady = null;
+      throw err;
+    });
   }
   return pyodideReady;
 }
 
 const HARNESS = [
   'def _pt_run():',
-  '    import json, traceback',
+  '    import ast, json, traceback',
+  '    def compile_student():',
+  '        tree = ast.parse(student_code, filename="<student>")',
+  '        values = json.loads(test_inputs_json)',
+  '        remaining = dict(values)',
+  '        for node in tree.body:',
+  '            if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):',
+  '                name = node.targets[0].id',
+  '                if name in remaining:',
+  '                    value = ast.parse(repr(remaining.pop(name)), mode="eval").body',
+  '                    node.value = ast.copy_location(value, node.value)',
+  '        if remaining:',
+  '            raise ValueError("Expected input initialization: " + ", ".join(remaining))',
+  '        return compile(ast.fix_missing_locations(tree), "<student>", "exec")',
   '    ns = {"__name__": "__main__"}',
   '    try:',
-  '        exec(compile(student_code, "<student>", "exec"), ns, ns)',
+  '        exec(compile_student(), ns, ns)',
   '    except SyntaxError as e:',
   '        loc = (" on line %s" % e.lineno) if e.lineno else ""',
   '        return json.dumps({"ok": False, "kind": "syntax", "message": "Syntax error%s: %s" % (loc, e.msg or e)})',
@@ -53,6 +69,7 @@ self.onmessage = async function (event) {
     pyodide.setStdout({ batched: function (line) { if (stdout.length < 100) stdout.push(line); } });
     pyodide.setStderr({ batched: function (line) { if (stderr.length < 100) stderr.push(line); } });
     pyodide.globals.set('student_code', String(data.code || ''));
+    pyodide.globals.set('test_inputs_json', JSON.stringify(data.inputs || {}));
     let raw = pyodide.runPython(HARNESS);
     if (raw && typeof raw.toJs === 'function') {
       raw = raw.toJs();

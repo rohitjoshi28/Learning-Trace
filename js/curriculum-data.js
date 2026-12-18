@@ -3346,8 +3346,15 @@
     'strings-reassignment': 'clean', 'lists-basics': 'nums',
     'lists-append': 'positives', 'lists-operations': 'log'
   };
+  const extraInputs = {
+    'loops-break-continue': [{nums: [2, -3, 8]}, {nums: []}],
+    'strings-iteration': [{text: "apple"}, {text: ""}],
+    'lists-append': [{data: [0, -1, 2]}, {data: []}],
+    'lists-operations': [{nums: [10, 1, -2]}, {nums: []}]
+  };
   LESSONS.forEach(function (lesson) {
     lesson.implement.resultNames = [resultNames[lesson.id]];
+    lesson.implement.testInputs = extraInputs[lesson.id] || [];
   });
 
   global.PythonTrace = global.PythonTrace || {};

@@ -29,6 +29,10 @@
     padding: 28px 0 40px;
   }
 
+  .container.section {
+    padding-inline: 16px;
+  }
+
   .hero-section {
     padding: 36px 0;
   }

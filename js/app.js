@@ -30,6 +30,10 @@
       document.body.classList.toggle('nav-state-learning', topicUnlocked);
     }
 
+    // A fresh page load starts at Home. Question history remains in localStorage.
+    if (global.location.hash && global.location.hash !== '#home') {
+      global.history.replaceState(null, '', '#home');
+    }
     setTopicUnlocked(false);
 
     // Topic Selection Modal

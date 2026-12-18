@@ -327,10 +327,36 @@
     });
   }
 
+  async function runPythonChecks() {
+    const runner = PT.PythonRunner;
+    for (const lesson of PT.Curriculum.LESSONS) {
+      const spec = lesson.implement;
+      const code = spec.starterBefore + '\n' + spec.solution.join('\n');
+      const result = await runner.checkImplementation(spec, code);
+      assert(result.status === 'correct', lesson.id + ': reference executes');
+    }
+    const spec = PT.Curriculum.LESSONS[0].implement;
+    const cases = [
+      ['total = 0\nfor i in [1, 2, 3, 4]:\n    total += i', 'correct'],
+      ['total = 0\nfor j in range(1, 5, 1):\n    total += j', 'correct'],
+      ['total = 0\nfor i in range(1, 5):\n    total += total', 'incorrect'],
+      ['total = 0\nfor i in range(1, 5):\n    total += undefined_name', 'incorrect'],
+      ['total = 0\nfor j in range(1, 5):\n    total += i', 'incorrect'],
+      ['total = 0\nfor i in range(1, 5):\ntotal += i', 'incorrect']
+    ];
+    for (const item of cases) {
+      const result = await runner.checkImplementation(spec, item[0]);
+      assert(result.status === item[1], 'Python behavior: ' + item[0]);
+    }
+    const output = await runner.execute('print("hello")');
+    assert(output.ok && output.stdout === 'hello', 'Python captures standard output');
+  }
+
   document.addEventListener('DOMContentLoaded', async function () {
     runUnitTests();
     runExerciseDomTests();
     await runCurriculumAndGeneratorTests();
+    await runPythonChecks();
     runLosslessHighlightingAndThemeTests();
 
     const passed = results.filter(function (r) { return r.passed; }).length;

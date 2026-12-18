@@ -114,7 +114,7 @@
     return before + '\n' + sourceLines.join('\n');
   }
 
-  async function execute(code) {
+  async function execute(code, inputs) {
     if (typeof code !== 'string') {
       return { ok: false, kind: 'runtime', message: 'There is no code to run.' };
     }
@@ -130,7 +130,7 @@
         message: (err && err.result && err.result.message) || (err && err.message) || 'The in-browser Python runtime is unavailable. Your code was not accepted.'
       };
     }
-    const msg = await callWorker({ type: 'run', code: code }, RUN_TIMEOUT_MS, {
+    const msg = await callWorker({ type: 'run', code: code, inputs: inputs || {} }, RUN_TIMEOUT_MS, {
       ok: false,
       kind: 'timeout',
       message: 'Python stopped this code because it ran too long. Look for a loop that never becomes false.'
@@ -198,14 +198,25 @@
     const studentNs = student.ns || {};
     const mismatch = describeMismatch(names, referenceNs, studentNs);
     if (mismatch) {
-      return { status: 'incorrect', message: mismatch };
+      return { status: 'incorrect', message: mismatch, stdout: student.stdout || '' };
+    }
+    const cases = Array.isArray(spec.testInputs) ? spec.testInputs : [];
+    for (let i = 0; i < cases.length; i += 1) {
+      const inputs = cases[i];
+      const expected = await execute(assembleProgram(spec, spec.solution), inputs);
+      const actual = await execute(studentCode, inputs);
+      if (!expected.ok) return {status: 'error', message: 'A reference test could not run. Your answer was not verified.'};
+      if (!actual.ok) return {status: 'incorrect', message: 'Input test ' + (i + 1) + ': ' + actual.message};
+      const difference = describeMismatch(names, expected.ns || {}, actual.ns || {});
+      if (difference) return {status: 'incorrect', message: 'Input test ' + (i + 1) + ' (' + JSON.stringify(inputs) + '): ' + difference, stdout: student.stdout || ''};
     }
     const shown = names.map(function (name) {
       return name + ' = ' + studentNs[name];
     }).join(', ');
     return {
       status: 'correct',
-      message: 'Python ran your code. ' + shown + ' matches the expected result.' + (student.stdout ? '\nOutput: ' + student.stdout : '')
+      stdout: student.stdout || '',
+      message: 'Python ran your code. ' + shown + ' matches the expected result.' + (cases.length ? ' Passed ' + cases.length + ' additional input tests.' : '')
     };
   }
 

@@ -2024,3 +2024,56 @@ textarea.impl-code-input {
 .impl-results { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 16px; }
 .impl-help { margin: 12px 0; }
 .implementation-stage { min-width: 0; }
+
+.impl-editor-wrap .impl-gutter,
+.impl-editor-wrap textarea.impl-code-input {
+  height: 24rem;
+  min-height: 24rem;
+  box-sizing: border-box;
+}
+
+.impl-input-area {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.impl-highlight, .impl-input-area textarea {
+  margin: 0;
+  padding: 12px;
+  font: 400 0.95rem/1.6 'JetBrains Mono', monospace;
+  font-variant-ligatures: none;
+  letter-spacing: normal;
+  tab-size: 4;
+  white-space: pre;
+  box-sizing: border-box;
+}
+.impl-highlight {
+  display: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: #F0EDE4;
+}
+.impl-input-area.has-highlight .impl-highlight { display: block; }
+.impl-input-area.has-highlight textarea.impl-code-input {
+  position: relative;
+  background: transparent;
+  color: transparent;
+  caret-color: #F0EDE4;
+  -webkit-text-fill-color: transparent;
+}
+.impl-input-area textarea::selection {
+  background: #315C4C;
+  color: #F0EDE4;
+  -webkit-text-fill-color: #F0EDE4;
+}
+@media (forced-colors: active) {
+  .impl-input-area.has-highlight .impl-highlight { display: none; }
+  .impl-input-area.has-highlight textarea.impl-code-input {
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
+    background: Canvas;
+    caret-color: CanvasText;
+  }
+}

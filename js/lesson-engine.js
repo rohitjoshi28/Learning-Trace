@@ -363,9 +363,9 @@
         '<form data-impl-form novalidate>' +
         '<label class="impl-label" for="impl-editor">Python code</label>' +
         '<div class="impl-editor-wrap"><div class="impl-gutter" aria-hidden="true"></div>' +
-        '<textarea id="impl-editor" class="impl-code-input" data-impl-editor rows="16" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">' +
-        escapeHtml(state.implCode) + '</textarea></div>' +
-        '<p class="meta-text">Tab inserts four spaces. Shift + Tab removes indentation.</p>' +
+        '<div class="impl-input-area"><pre class="impl-highlight" aria-hidden="true"></pre><textarea id="impl-editor" class="impl-code-input" data-impl-editor rows="16" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">' +
+        '</textarea></div></div>' +
+        '<p class="meta-text">Tab inserts four spaces. Shift + Tab removes indentation. Press Escape then Tab to leave the editor.</p>' +
         '<div class="prediction-actions">' +
         '<button type="button" class="btn btn-secondary" data-impl-run>Run Code</button>' +
         '<button type="submit" class="btn btn-primary">Submit Solution</button>' +
@@ -373,9 +373,7 @@
         '<button type="button" class="btn btn-secondary" data-impl-reveal aria-expanded="false">Reveal Solution</button>' +
         '</div></form>' +
         '<div class="impl-results" role="status" aria-live="polite">Python loads when this stage opens.</div>' +
-        '<div class="impl-solution" hidden>' +
-        ExercisesUI.renderCodeBlock(imp.starterBefore + '\n' + imp.solution.join('\n') + '\n' + imp.starterAfter, 'reference_solution.py', null, null) +
-        '</div>' +
+        '<div class="impl-solution" hidden></div>' +
         '<div class="stage-nav-footer">' +
         '<button type="button" class="btn btn-secondary" data-go-stage="guided">← Guided Practice</button>' +
         '<button type="button" class="btn btn-primary" data-go-stage="challenge">Continue to Challenge →</button>' +
@@ -666,6 +664,7 @@
       const editor = container.querySelector('[data-impl-editor]');
       if (editor) {
         const gutter = container.querySelector('.impl-gutter');
+        const highlight = container.querySelector('.impl-highlight');
         const results = container.querySelector('.impl-results');
         const form = container.querySelector('[data-impl-form]');
         const run = container.querySelector('[data-impl-run]');
@@ -675,13 +674,26 @@
         const solution = container.querySelector('.impl-solution');
         function syncEditor() {
           state.implCode = editor.value;
+          highlight.innerHTML = editor.value.split('\n').map(function (line) { return ExercisesUI.highlightPythonLine(line); }).join('\n') + '\n ';
           gutter.textContent = Array.from({length: editor.value.split('\n').length}, function (_, i) { return i + 1; }).join('\n');
           gutter.scrollTop = editor.scrollTop;
+          highlight.scrollTop = editor.scrollTop;
+          highlight.scrollLeft = editor.scrollLeft;
         }
+        editor.value = state.implCode;
         syncEditor();
+        editor.parentElement.classList.add('has-highlight');
         editor.addEventListener('input', syncEditor);
-        editor.addEventListener('scroll', function () { gutter.scrollTop = editor.scrollTop; });
+        editor.addEventListener('scroll', function () {
+          gutter.scrollTop = editor.scrollTop;
+          highlight.scrollTop = editor.scrollTop;
+          highlight.scrollLeft = editor.scrollLeft;
+        });
+        let allowTabExit = false;
         editor.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') { allowTabExit = true; return; }
+          if (e.key === 'Tab' && allowTabExit) { allowTabExit = false; return; }
+          allowTabExit = false;
           if (e.key !== 'Tab') return;
           e.preventDefault();
           const start = editor.selectionStart, end = editor.selectionEnd;
@@ -720,7 +732,7 @@
             if (!PT.PythonRunner) throw new Error('Python runtime is unavailable.');
             if (submitting) {
               const result = await PT.PythonRunner.checkImplementation(lesson.implement, code);
-              results.textContent = result.message;
+              results.textContent = result.message + (result.stdout ? '\nProgram output:\n' + result.stdout : '');
               state.performance.implAttempts += 1;
               if (result.status === 'correct') state.performance.implCorrect = true;
               else state.performance.implMistakes.push({message: result.message});
@@ -744,6 +756,10 @@
           editor.focus();
         });
         reveal.addEventListener('click', function () {
+          if (solution.hidden && !solution.hasChildNodes()) {
+            const imp = lesson.implement;
+            solution.innerHTML = ExercisesUI.renderCodeBlock(imp.starterBefore + '\n' + imp.solution.join('\n') + '\n' + imp.starterAfter, 'reference_solution.py', null, null);
+          }
           solution.hidden = !solution.hidden;
           reveal.setAttribute('aria-expanded', String(!solution.hidden));
           reveal.textContent = solution.hidden ? 'Reveal Solution' : 'Hide Solution';
