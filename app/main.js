@@ -44,6 +44,12 @@ function dialogContent(title, body) {
   const focus = dialog.querySelector("[autofocus]") || dialog.querySelector("input, textarea, button");
   focus?.focus();
 }
+// The module picker also closes on a backdrop click. Other dialogs keep their behaviour.
+dialog.addEventListener("click", e => {
+  if (e.target !== dialog || !dialog.querySelector("[data-module-picker]")) return;
+  const r = dialog.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
+});
 dialog.addEventListener("close", () => { returnFocus?.focus(); returnFocus = null; editing = null; });
 function menu() {
   dialogContent("Navigation", '<nav class="drawer-nav" aria-label="Mobile navigation">' + views.navLinks(active) + '</nav>');
@@ -189,6 +195,7 @@ document.addEventListener("click", e => {
   if (a==="search") search();
   if (a==="settings") settings();
   if (a==="close-dialog") dialog.close();
+  if (a==="choose-module") { dialog.classList.remove("drawer"); dialogContent("What would you like to learn?", views.modulePicker()); }
   if (a==="collapse") { store.preferences({collapsed:!store.state.preferences.collapsed}); document.body.classList.toggle("collapsed"); }
   if (a==="new-note") noteEditor();
   if (a==="edit-note") noteEditor(store.notes(window.LEGACY_NOTES).notes.find(n=>n.id===route.split("/")[1]));

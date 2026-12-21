@@ -268,3 +268,5 @@ h4.sub-title{font-size:15px}
 .step-links .btn[aria-current=step]{box-shadow:0 0 0 3px var(--accent-soft)}
 @media(max-width:800px){.topic-title{gap:10px;font-size:clamp(24px,7vw,34px)}.topic-lead{width:40px}.module-icon.py-module{width:40px;height:40px}}
 .heading-icon{display:inline-block;width:1.1em;height:1.1em;margin-right:.35em;vertical-align:-.2em;flex:none}.crumb-icon .heading-icon{margin-right:0}
+[data-module-picker]{margin:0 0 16px}
+[data-module-picker]+.lesson-list .module-row{align-items:center}

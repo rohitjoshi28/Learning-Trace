@@ -2,7 +2,7 @@ import {sections} from "../content/learning.js";
 import {escapeHTML as esc, icon, navigationIcon, brand, button} from "./ui.js";
 import {highlight} from "./editor.js";
 import {moduleIcon,moduleCardIcon,moduleGlyph,headingIcon,topicIcon} from "./curriculum-icons.js";
-import {allTopics as lessons,moduleById,lessonRoute} from "../content/topics.js";
+import {allTopics as lessons,modules,moduleById,lessonRoute} from "../content/topics.js";
 const topicOf = route => { const id=String(route).split("/")[2]; return lessons.some(l=>l.id===id)?id:null; };
 const codeMarkup = code => String(code || "").split("\n").map(highlight).join("\n");
 
@@ -33,7 +33,8 @@ export function home(store) {
   const current=moduleById(next.module), count=current.topics.filter(t=>s.completedTopics.includes(t.id)).length;
   return '<div class="home-hero"><div class="hero-copy"><div class="eyebrow"><i class="square"></i> LEARNING TRACE</div>' +
     '<h1>Understand code by<br><em>seeing how it works.</em></h1><p>Predict a program, follow its execution and practise with real Python.</p>' +
-    '<a class="btn primary" href="#/'+esc(position)+'">'+icon("arrow",18)+(s.position?"Continue Learning":"Start Learning")+'</a></div>' +
+    (s.position?'<button type="button" class="btn primary" data-action="choose-module" aria-haspopup="dialog">'+icon("arrow",18)+'Continue Learning</button>':
+      '<a class="btn primary" href="#/'+esc(position)+'">'+icon("arrow",18)+'Start Learning</a>')+'</div>' +
     '<div class="hero-illustration" aria-label="Example code and execution flow"><div class="illustration-title"><span class="dot"></span> Python · range()</div>' +
     '<pre><span class="tok-keyword">for</span> i <span class="tok-keyword">in</span> <span class="tok-builtin">range</span>(1, 5):\n    <span class="tok-builtin">print</span>(i)</pre>' +
     '<div class="recorded">Recorded output · Pyodide 0.27.7<pre data-recorded-output>'+esc(window.RECORDED_EXAMPLE.output)+'</pre></div></div></div>' +
@@ -45,6 +46,9 @@ export function home(store) {
     '<h3 class="subheading">Recent notes</h3>'+(recentNotes.length?recentNotes.slice(0,4).map(n=>'<a class="recent-row" href="#/'+esc(n.route)+'">'+icon("note",18)+esc(n.title)+'</a>').join(""):'<p class="empty-copy">Open a note to keep it close at hand.</p>')+
     '<a class="text-link" href="#/notes">Browse notes →</a></section></div>';
 }
+// Body of the Home "Continue Learning" dialog. Links reuse the existing module routes.
+export const modulePicker = () => '<p class="muted" data-module-picker>Choose a Python module to continue your learning.</p><div class="lesson-list">' +
+  modules.map(m=>'<a class="module-row" href="#/learn/'+m.id+'">'+moduleCardIcon(m.id)+'<span><strong>'+esc(m.title)+'</strong></span>'+icon("arrow")+'</a>').join("")+'</div>';
 export function notesIndex(store) {
   const {categories,notes}=store.notes(window.LEGACY_NOTES);
   return heading("REFERENCE LIBRARY","Notes","Read, edit and export your Python notes.") +
