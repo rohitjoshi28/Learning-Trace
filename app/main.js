@@ -4,6 +4,7 @@ import {sections, stages, examples} from "../content/learning.js";
 import * as views from "./views.js";
 import {allTopics as lessons,lessonRoute} from "../content/topics.js";
 import {escapeHTML as esc, icon, downloadJSON} from "./ui.js";
+import {topicIcon} from "./curriculum-icons.js";
 
 const root = document.querySelector("#app"), dialog = document.querySelector("#dialog");
 const store = browserStore();
@@ -15,11 +16,13 @@ window.LEGACY_NOTES = {NotesData:{CATEGORIES:[],NOTES:[]},NoteGuides:{}};
 window.RECORDED_EXAMPLE = {output:""};
 function loadNotes() {
   if (!notesRequest) {
-    notesRequest = fetch(new URL("../content/legacy-notes.json",import.meta.url))
+    // When index.html is opened directly (file://), standalone/data.js supplies the data instead of fetch().
+    notesRequest = (window.LT_STANDALONE ? Promise.resolve(window.LT_STANDALONE.notes) :
+      fetch(new URL("../content/legacy-notes.json",import.meta.url))
       .then(response => {
         if (!response.ok) throw new Error("Could not load the Notes library.");
         return response.json();
-      }).then(data => { window.LEGACY_NOTES=data; })
+      })).then(data => { window.LEGACY_NOTES=data; })
       .catch(error => { notesRequest=null; throw error; });
   }
   return notesRequest;
@@ -58,12 +61,12 @@ function search() {
 function showSearch(value) {
   const items = [
     ...sections.map(s => ({title:s.title, route:s.id, type:"Section"})),
-    ...lessons.map(l=>({title:l.title,route:lessonRoute(l.id)+"/teach",type:"Lesson"})),
+    ...lessons.map(l=>({title:l.title,route:lessonRoute(l.id)+"/teach",type:"Lesson",topic:l.id})),
     ...store.notes(window.LEGACY_NOTES).notes.map(n => ({title:n.title, route:"notes/" + n.id, type:"Note"}))
   ];
   const q=value.trim().toLowerCase(), found=items.filter(i=>(i.title+" "+i.type).toLowerCase().includes(q));
   dialog.querySelector("#search-results").innerHTML = found.length ? found.map(i =>
-    '<a class="search-result" href="#/' + esc(i.route) + '"><strong>' + esc(i.title) + '</strong><small>' + esc(i.type) + '</small></a>').join("") :
+    '<a class="search-result" href="#/' + esc(i.route) + '"><strong class="icon-link">' + (i.topic?topicIcon(i.topic,20):"") + esc(i.title) + '</strong><small>' + esc(i.type) + '</small></a>').join("") :
     '<p class="muted">No matches. Try a topic or section name.</p>';
 }
 function settings() {
@@ -231,8 +234,9 @@ document.addEventListener("submit",e=>{
 window.addEventListener("hashchange",render);
 // Render immediately. The small recorded example is decorative and can arrive later.
 render();
-fetch(new URL("../content/recorded-example.json",import.meta.url))
-  .then(response => { if(!response.ok) throw new Error("Recorded example unavailable."); return response.json(); })
+(window.LT_STANDALONE ? Promise.resolve(window.LT_STANDALONE.recorded) :
+  fetch(new URL("../content/recorded-example.json",import.meta.url))
+  .then(response => { if(!response.ok) throw new Error("Recorded example unavailable."); return response.json(); }))
   .then(data => {
     window.RECORDED_EXAMPLE=data;
     const output=document.querySelector("[data-recorded-output]");

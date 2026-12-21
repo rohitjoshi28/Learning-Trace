@@ -1,7 +1,9 @@
 import {sections} from "../content/learning.js";
 import {escapeHTML as esc, icon, navigationIcon, brand, button} from "./ui.js";
 import {highlight} from "./editor.js";
+import {moduleIcon,moduleCardIcon,moduleGlyph,headingIcon,topicIcon} from "./curriculum-icons.js";
 import {allTopics as lessons,moduleById,lessonRoute} from "../content/topics.js";
+const topicOf = route => { const id=String(route).split("/")[2]; return lessons.some(l=>l.id===id)?id:null; };
 const codeMarkup = code => String(code || "").split("\n").map(highlight).join("\n");
 
 export function navLinks(active, collapsed = false) {
@@ -36,10 +38,10 @@ export function home(store) {
     '<pre><span class="tok-keyword">for</span> i <span class="tok-keyword">in</span> <span class="tok-builtin">range</span>(1, 5):\n    <span class="tok-builtin">print</span>(i)</pre>' +
     '<div class="recorded">Recorded output · Pyodide 0.27.7<pre data-recorded-output>'+esc(window.RECORDED_EXAMPLE.output)+'</pre></div></div></div>' +
     '<div class="home-sections"><section><div class="section-title"><span class="eyebrow">LEARNING PATH</span><h2>Current module</h2></div>' +
-    '<a class="module-row" href="#/learn/'+current.id+'"><span class="module-icon">'+icon("book",23)+'</span><span><strong>'+esc(current.title)+'</strong><small>'+count+' of '+current.topics.length+' topics completed</small></span>'+icon("arrow")+'</a>' +
-    '<div class="suggestion"><span class="eyebrow">SUGGESTED NEXT</span><p>'+esc(next.title)+'</p><a href="#/'+esc(lessonRoute(next.id)+"/teach")+'">Open activity →</a></div></section>' +
+    '<a class="module-row" href="#/learn/'+current.id+'">'+moduleCardIcon(current.id)+'<span><strong>'+esc(current.title)+'</strong><small>'+count+' of '+current.topics.length+' topics completed</small></span>'+icon("arrow")+'</a>' +
+    '<div class="suggestion"><span class="eyebrow">SUGGESTED NEXT</span><p class="icon-link">'+topicIcon(next.id,20)+esc(next.title)+'</p><a href="#/'+esc(lessonRoute(next.id)+"/teach")+'">Open activity →</a></div></section>' +
     '<section><div class="section-title"><span class="eyebrow">YOUR WORKSPACE</span><h2>Recent activity</h2></div>' +
-    (recentTopics.length?recentTopics.slice(0,4).map(r=>'<a class="recent-row" href="#/'+esc(r.route)+'">'+icon("book",18)+esc(r.title)+'</a>').join(""):'<p class="empty-copy">Your visited learning activities will appear here.</p>') +
+    (recentTopics.length?recentTopics.slice(0,4).map(r=>'<a class="recent-row" href="#/'+esc(r.route)+'">'+(topicOf(r.route)?topicIcon(topicOf(r.route),20):icon("book",18))+esc(r.title)+'</a>').join(""):'<p class="empty-copy">Your visited learning activities will appear here.</p>') +
     '<h3 class="subheading">Recent notes</h3>'+(recentNotes.length?recentNotes.slice(0,4).map(n=>'<a class="recent-row" href="#/'+esc(n.route)+'">'+icon("note",18)+esc(n.title)+'</a>').join(""):'<p class="empty-copy">Open a note to keep it close at hand.</p>')+
     '<a class="text-link" href="#/notes">Browse notes →</a></section></div>';
 }
@@ -48,9 +50,9 @@ export function notesIndex(store) {
   return heading("REFERENCE LIBRARY","Notes","Read, edit and export your Python notes.") +
     '<div class="notes-actions">' + button("New note","new-note","primary") + button("Export notes","export-notes") +
     '<label class="btn secondary file-label">Import notes<input type="file" id="import-notes" accept="application/json,.json"></label></div>' +
-    categories.map(c => '<section class="note-group"><h2>' + esc(c.name) + '</h2>' +
-      notes.filter(n=>n.categorySlug===c.slug).map(n=>'<a class="module-row" href="#/notes/' + esc(n.id) + '"><span class="module-icon">' + icon("note") +
-      '</span><span><strong>' + esc(n.title) + '</strong><small>' + esc(n.summary) + '</small></span>' + icon("arrow") + '</a>').join("") + '</section>').join("") +
+    categories.map(c => '<section class="note-group"><h2 class="crumb-icon">' + moduleGlyph(c.slug,18) + esc(c.name) + '</h2>' +
+      notes.filter(n=>n.categorySlug===c.slug).map(n=>'<a class="module-row" href="#/notes/' + esc(n.id) + '">' + moduleIcon(n.categorySlug) +
+      '<span><strong>' + esc(n.title) + '</strong><small>' + esc(n.summary) + '</small></span>' + icon("arrow") + '</a>').join("") + '</section>').join("") +
     '<p class="muted small">The original PDF reader has no document attached.</p>';
 }
 function exampleBlock(e) {
@@ -61,7 +63,7 @@ function exampleBlock(e) {
 export function noteView(note) {
   const guide=note.guide || {};
   const list = items => '<ul>' + (items||[]).map(i=>'<li>' + esc(i) + '</li>').join("") + '</ul>';
-  return '<div class="lesson-breadcrumb"><a href="#/notes">Notes</a> / ' + esc(note.categorySlug) + '</div>' +
+  return '<div class="lesson-breadcrumb"><a href="#/notes">Notes</a> / <span class="crumb-icon">' + moduleGlyph(note.categorySlug) + esc(note.categorySlug) + '</span></div>' +
     heading("PYTHON NOTES",note.title,note.summary) + button("Edit note","edit-note","secondary") +
     '<article class="note-reader"><h2>Concept</h2><p>' + esc(note.concept) + '</p>' +
     (guide.fundamentals?'<p>' + esc(guide.fundamentals) + '</p>':"") +

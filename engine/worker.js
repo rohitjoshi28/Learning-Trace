@@ -7,9 +7,13 @@ async function initialize(local) {
       importScripts(base + "pyodide.js");
       const python = await loadPyodide({indexURL: base});
       if (python.version !== "0.27.7") throw new Error("Unexpected Pyodide version.");
-      const response = await fetch(new URL("./trace.py", self.location.href));
-      if (!response.ok) throw new Error("Could not load the trace engine.");
-      await python.runPythonAsync(await response.text());
+      let engine = self.LT_TRACE_PY;
+      if (engine === undefined) {
+        const response = await fetch(new URL("./trace.py", self.location.href));
+        if (!response.ok) throw new Error("Could not load the trace engine.");
+        engine = await response.text();
+      }
+      await python.runPythonAsync(engine);
       return python;
     })();
   }

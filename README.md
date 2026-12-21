@@ -26,7 +26,7 @@ python3 -m http.server 8080 --bind 127.0.0.1
 
 Visit [http://127.0.0.1:8080/](http://127.0.0.1:8080/). If port 8080 is busy, choose another port and use it in the address.
 
-Open the site through the local address. Opening `index.html` directly in Finder or a browser prevents JavaScript modules from loading.
+You can also double-click `index.html` to open the site straight from disk. It then runs from the prebuilt files in `standalone/`. After changing anything in `app/`, `content/` or `engine/`, rebuild them with `npm i --no-save esbuild && node tools/build-standalone.mjs`.
 
 Python loads on demand from jsDelivr using Pyodide 0.27.7. An internet connection is needed on first use.
 

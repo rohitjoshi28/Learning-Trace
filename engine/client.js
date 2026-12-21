@@ -29,7 +29,10 @@ export class TraceClient {
   initialize() {
     if (this.ready) return this.ready;
     this.onState("loading");
-    this.worker = new Worker(new URL("./worker.js", import.meta.url));
+    // file:// pages cannot start a worker from a file, so standalone/data.js supplies the worker source.
+    this.worker = window.LT_STANDALONE?.workerSource ?
+      new Worker(URL.createObjectURL(new Blob([window.LT_STANDALONE.workerSource], {type: "text/javascript"}))) :
+      new Worker(new URL("./worker.js", import.meta.url));
     this.worker.onmessage = ({data}) => {
       if (data.type === "error") { this.stop(data.message); return; }
       const pending = this.pending;

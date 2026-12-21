@@ -237,3 +237,34 @@ dialog>input{width:100%;margin:8px 0}.dialog-fields fieldset{border:1px solid va
 
 .teaching-reference{margin:18px 0;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
 .teaching-reference h3{margin:12px 0 5px}.teaching-reference h3:first-child{margin-top:0}.teaching-reference p,.teaching-reference li{color:var(--muted)}
+
+/* Curriculum icon system: Python module mark, topic icons, subtopic icons.
+   Icon choices live in content/icon-map.js; this block only styles them. */
+:root{--py-blue:#3776ab;--py-blue-soft:#e8f0f8;--py-yellow:#ffd43b}
+.ci{display:block;flex:none}
+/* Level 1: module, 44px container, Python mark */
+.module-icon.py-module{position:relative;width:44px;height:44px;background:var(--py-blue-soft);color:var(--py-blue);border:1px solid #cfdeec}
+.py-mark{display:block;flex:none}
+.module-num{position:absolute;right:-6px;bottom:-6px;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;display:grid;place-items:center;
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);border-bottom:2px solid var(--py-yellow);border-radius:6px;font:700 10px/1 var(--mono)}
+.crumb-icon{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.glyph{display:inline-grid;place-items:center;flex:none}.glyph-module{color:var(--py-blue)}
+/* Level 2: topic, 40px chip with 24px glyph (compact: 30px chip, 20px glyph) */
+.topic-icon{width:40px;height:40px;flex:none;display:inline-grid;place-items:center;background:var(--accent-soft);color:var(--accent-dark);border-radius:10px}
+.topic-icon.compact{width:30px;height:30px;border-radius:8px}
+.topic-lead{flex:none;width:44px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.topic-num{font:700 11px/1 var(--mono);color:var(--muted);letter-spacing:.04em}
+.topic-title{display:flex;align-items:center;gap:14px}.topic-title>span{min-width:0}
+.icon-link{display:inline-flex;align-items:center;gap:9px;vertical-align:middle}
+.suggestion p.icon-link{display:flex}
+/* Level 3: subtopic, 17px glyph, quieter than the topic icon */
+.sub-icon{width:26px;height:26px;flex:none;display:inline-grid;place-items:center;color:var(--muted);background:var(--surface-soft);border-radius:7px}
+.sub-title{display:flex;align-items:center;gap:10px}
+h4.sub-title{font-size:15px}
+.step-links .btn{gap:8px;text-align:left}
+.step-links .sub-icon{width:22px;height:22px;background:transparent;color:var(--accent)}
+.step-links .btn.primary .sub-icon{color:#fff}
+.step-links .btn.secondary:hover .sub-icon{color:var(--accent-dark)}
+.step-links .btn[aria-current=step]{box-shadow:0 0 0 3px var(--accent-soft)}
+@media(max-width:800px){.topic-title{gap:10px;font-size:clamp(24px,7vw,34px)}.topic-lead{width:40px}.module-icon.py-module{width:40px;height:40px}}
+.heading-icon{display:inline-block;width:1.1em;height:1.1em;margin-right:.35em;vertical-align:-.2em;flex:none}.crumb-icon .heading-icon{margin-right:0}
