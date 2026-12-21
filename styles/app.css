@@ -38,14 +38,18 @@ svg{flex:none}
   background:var(--surface);border-right:1px solid var(--line);padding:24px 16px;overflow:auto}
 .brand{display:flex;align-items:center;gap:11px;color:var(--ink);text-decoration:none;font-weight:760;
   font-size:20px;letter-spacing:-.045em;line-height:1.15;white-space:nowrap}
-.brand-mark{width:39px;height:39px;border-radius:10px;background:var(--accent-dark);color:white;display:grid;place-items:center;flex:none}
-.brand-mark svg{width:32px;height:32px}
+.brand-mark{width:40px;height:40px;display:grid;place-items:center;flex:none}
+.brand-mark img{display:block;width:100%;height:100%}
+.mobile-brand{display:none}
 .brand small{display:block;font-size:9px;font-weight:750;letter-spacing:.15em;color:var(--muted);margin-top:4px}
 .nav-label,.eyebrow{font-size:10px;font-weight:780;letter-spacing:.14em;color:var(--muted)}
 .nav-label{margin:40px 12px 12px}
 .sidebar nav,.drawer-nav{display:grid;gap:4px}
 .nav-link{display:flex;align-items:center;gap:13px;border-radius:var(--radius-sm);padding:11px 12px;color:var(--muted);
   text-decoration:none;font-weight:620;white-space:nowrap;transition:background .16s,color .16s}
+.navigation-icon{flex:none;display:block}
+.navigation-icon .nav-detail{stroke:var(--accent)}
+.nav-link.active .navigation-icon .nav-detail{stroke:var(--accent-dark)}
 .nav-link:hover,.nav-link.active{background:var(--accent-soft);color:var(--accent-dark)}
 .nav-link.active{font-weight:750;box-shadow:inset 3px 0 var(--accent)}
 .side-bottom{margin-top:auto;padding-top:20px;border-top:1px solid var(--line)}
@@ -182,6 +186,7 @@ dialog>input{width:100%;margin:8px 0}.dialog-fields fieldset{border:1px solid va
 @media(max-width:800px){
   :root{--top:54px}
   .sidebar{display:none}.mobile-menu{display:flex}.topbar{padding:0 12px}
+  .mobile-brand{display:grid;place-items:center;flex:none}.mobile-brand .brand-mark{width:30px;height:30px}
   #main{padding:18px 14px}.top-actions{gap:3px}.top-button{padding:8px}.top-button span{display:none}
   .breadcrumb{font-size:12px}.home-hero,.home-sections,.review-grid,.teach-intro{grid-template-columns:1fr}
   .home-hero{padding:20px;gap:18px}.home-sections{gap:18px;margin-top:20px}

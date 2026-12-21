@@ -1,7 +1,8 @@
+import {topicById} from "./topics.js";
 // Teaching examples and exploratory tasks. Predictions are checked against Python in tests.
 export const lessons = [
   {
-    id:"range", title:"Repetition, for & range()", tags:["range-bounds","off-by-one","iteration-count"],
+    ...topicById("range"), tags:["range-bounds","off-by-one","iteration-count"],
     intro:"A loop repeats a block of instructions. A for loop takes each value from an iterable, such as a range, and runs its indented body once per value.",
     steps:[
       {title:"Repeat a task", text:"An iterable supplies values one at a time. The name after for receives each value in turn. Indent the body by four spaces.", code:"for item in [2, 4, 6]:\n    print(item)", prediction:"How many times does the body run?", answer:"3", explanation:"The list has three values, so the body runs three times."},
@@ -11,7 +12,7 @@ export const lessons = [
     task:{title:"Repair the range boundary", problem:"Read a nonnegative integer n. Print each integer from 1 through n on its own line. For zero, print nothing.", starter:"n = int(input())\nfor i in range(1, n):\n    print(i)", reference:"n = int(input())\nfor i in range(1, n + 1):\n    print(i)", hint:"The stop argument is excluded. Consider where the range should stop.", cases:[{input:"3",expected:"1\n2\n3\n"},{input:"0",expected:""},{input:"1",expected:"1\n"}]}
   },
   {
-    id:"variable", title:"Loop Variable & Iteration", tags:["loop-variable","iteration-count"],
+    ...topicById("variable"), tags:["loop-variable","iteration-count"],
     intro:"An iteration is one pass through the body. An iterable can produce an iterator, which supplies successive values. The loop variable is assigned each value as the loop advances.",
     steps:[
       {title:"Follow the assignment",text:"The loop assigns the next item before running the body. Reassigning the name inside the body does not change the next item supplied by the iterator.",code:"for n in [3, 7]:\n    print(n)\n    n = 99",prediction:"What is printed, in order? Separate values with spaces.",answer:"3 7",explanation:"The next iteration assigns 7 to n even though the previous body assigned 99."},
@@ -21,7 +22,7 @@ export const lessons = [
     task:{title:"Transform each value",problem:"Read one line of space-separated integers. Print twice each number, one per line, in the original order.",starter:"numbers = list(map(int, input().split()))\nfor n in numbers:\n    print(n)",reference:"numbers = list(map(int, input().split()))\nfor n in numbers:\n    print(n * 2)",hint:"Use the current loop variable in the expression passed to print.",cases:[{input:"2 5 -1",expected:"4\n10\n-2\n"},{input:"0",expected:"0\n"},{input:"\n",expected:""}]}
   },
   {
-    id:"accumulator",title:"Accumulators",tags:["accumulator-init","accumulator-update","indentation-scope"],
+    ...topicById("accumulator"),tags:["accumulator-init","accumulator-update","indentation-scope"],
     intro:"An accumulator stores a result across iterations. Initialise it before the loop, then update it inside the body whenever an item contributes.",
     steps:[
       {title:"Build a sum",text:"Start a sum at zero. After each addition the total represents all values seen so far.",code:"total = 0\nfor n in [3, 5, 2]:\n    total += n\nprint(total)",prediction:"What integer is printed?",answer:"10",explanation:"The total changes from 0 to 3, then 8, then 10."},
@@ -31,7 +32,7 @@ export const lessons = [
     task:{title:"Count positive values",problem:"Read space-separated integers. Print how many are strictly positive. An empty line has count 0.",starter:"numbers = list(map(int, input().split()))\ncount = 0\nfor n in numbers:\n    pass\nprint(count)",reference:"numbers = list(map(int, input().split()))\ncount = 0\nfor n in numbers:\n    if n > 0:\n        count += 1\nprint(count)",hint:"Increment only when the current value is greater than zero.",cases:[{input:"-2 0 4 8",expected:"2\n"},{input:"\n",expected:"0\n"},{input:"1 1 1",expected:"3\n"}]}
   },
   {
-    id:"while",title:"while Loops & Stopping Conditions",tags:["while-condition","loop-termination","off-by-one"],
+    ...topicById("while"),tags:["while-condition","loop-termination","off-by-one"],
     intro:"A while loop checks a Boolean condition before each pass. It repeats while the condition is true. Use it when the number of passes depends on changing state.",
     steps:[
       {title:"Check before running",text:"Python evaluates the condition first. If it is false immediately, the body never runs.",code:"n = 3\nwhile n < 3:\n    print(n)\n    n += 1",prediction:"How many times does the body run?",answer:"0",explanation:"The initial condition 3 < 3 is false."},
@@ -41,7 +42,7 @@ export const lessons = [
     task:{title:"Count digits safely",problem:"Read a nonnegative integer. Use a while loop to print its number of decimal digits. Zero has one digit.",starter:"n = int(input())\ncount = 0\nwhile n > 0:\n    count += 1\nprint(count)",reference:"n = int(input())\ncount = 1 if n == 0 else 0\nwhile n > 0:\n    count += 1\n    n //= 10\nprint(count)",hint:"Integer division by 10 removes the last digit. Handle zero separately.",cases:[{input:"407",expected:"3\n"},{input:"0",expected:"1\n"},{input:"10",expected:"2\n"}]}
   },
   {
-    id:"control",title:"break & continue",tags:["break-continue","while-condition"],
+    ...topicById("control"),tags:["break-continue","while-condition"],
     intro:"break exits the nearest enclosing loop immediately. continue skips the rest of the current pass and starts the next iteration or condition check.",
     steps:[
       {title:"Exit early",text:"Use break when you have found the item you need. Statements after the break in the loop do not run on that pass.",code:"for n in [2, 4, 7, 8]:\n    if n > 5:\n        break\n    print(n)",prediction:"Enter the printed values separated by spaces.",answer:"2 4",explanation:"The value 7 triggers break before print."},
@@ -51,7 +52,7 @@ export const lessons = [
     task:{title:"Skip negative readings",problem:"Read space-separated integers. Print each nonnegative value on its own line, skipping negative values.",starter:"numbers = list(map(int, input().split()))\nfor n in numbers:\n    print(n)",reference:"numbers = list(map(int, input().split()))\nfor n in numbers:\n    if n < 0:\n        continue\n    print(n)",hint:"Skip the body for negative values before printing.",cases:[{input:"-1 0 3 -2",expected:"0\n3\n"},{input:"-4 -5",expected:""},{input:"2",expected:"2\n"}]}
   },
   {
-    id:"nested",title:"Nested Loops",tags:["nested-order","iteration-count","indentation-scope"],
+    ...topicById("nested"),tags:["nested-order","iteration-count","indentation-scope"],
     intro:"A nested loop is a loop inside another loop. For each outer pass, the inner loop starts again and runs until it finishes or exits.",
     steps:[
       {title:"Follow execution order",text:"The inner loop runs through its values for each outer value. Write pairs in outer-first order.",code:"for row in range(2):\n    for col in range(3):\n        print(row, col)",prediction:"How many pairs are printed?",answer:"6",explanation:"Two outer passes each produce three inner passes."},
@@ -61,7 +62,7 @@ export const lessons = [
     task:{title:"Print a multiplication grid",problem:"Use nested for loops. Read two nonnegative integers rows and columns on separate lines. Print row × column for indices starting at 1, one product per line, in row-major order.",starter:"rows = int(input())\ncols = int(input())\n",reference:"rows = int(input())\ncols = int(input())\nfor row in range(1, rows + 1):\n    for col in range(1, cols + 1):\n        print(row * col)",hint:"Put a second loop inside the row loop and use both variables.",cases:[{input:"2\n2",expected:"1\n2\n2\n4\n"},{input:"1\n3",expected:"1\n2\n3\n"},{input:"0\n2",expected:""}]}
   },
   {
-    id:"bugs",title:"Common Loop Bugs",tags:["off-by-one","loop-termination","accumulator-init","accumulator-update","indentation-scope"],
+    ...topicById("bugs"),tags:["off-by-one","loop-termination","accumulator-init","accumulator-update","indentation-scope"],
     intro:"Debug loops by checking the first value, the condition, each update and the final pass. A small trace often reveals a boundary or indentation error.",
     steps:[
       {title:"Check the boundary",text:"Compare the intended first and last values with the range. The stop is excluded, so an inclusive upper bound needs an adjusted stop.",code:"total = 0\nfor n in range(1, 4):\n    total += n\nprint(total)",prediction:"What integer is printed?",answer:"6",explanation:"Only 1, 2 and 3 are added."},

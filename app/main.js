@@ -2,21 +2,35 @@ import {browserStore} from "./storage.js";
 import {TraceClient} from "../engine/client.js";
 import {sections, stages, examples} from "../content/learning.js";
 import * as views from "./views.js";
-import {mountWorkspace} from "./workspace.js";
-import {resolveLearning,mountLearning} from "./learning-controller.js";
-import {lessons} from "../content/loops.js";
+import {topics as lessons} from "../content/topics.js";
 import {escapeHTML as esc, icon, downloadJSON} from "./ui.js";
 
 const root = document.querySelector("#app"), dialog = document.querySelector("#dialog");
 const store = browserStore();
 let cleanup = null, route = "", active = "home", editing = null, returnFocus = null;
 let runtimeState = "idle";
+let renderVersion = 0;
+let notesRequest;
+window.LEGACY_NOTES = {NotesData:{CATEGORIES:[],NOTES:[]},NoteGuides:{}};
+window.RECORDED_EXAMPLE = {output:""};
+function loadNotes() {
+  if (!notesRequest) {
+    notesRequest = fetch(new URL("../content/legacy-notes.json",import.meta.url))
+      .then(response => {
+        if (!response.ok) throw new Error("Could not load the Notes library.");
+        return response.json();
+      }).then(data => { window.LEGACY_NOTES=data; })
+      .catch(error => { notesRequest=null; throw error; });
+  }
+  return notesRequest;
+}
 const client = new TraceClient({
   local: new URLSearchParams(location.search).has("local"),
   onState: state => {
     runtimeState = state;
     const badge=document.querySelector("[data-work-status]");
     if(badge && (state==="loading" || state==="running")) badge.textContent=state==="loading"?"Loading Python":"Running Python";
+    if(badge && (state==="ready" || state==="idle") && badge.textContent==="Loading Python") badge.textContent="Ready to run";
   }
 });
 function dialogContent(title, body) {
@@ -37,6 +51,9 @@ function search() {
   dialogContent("Search Learning Trace", '<label for="search-input">Search sections, lessons and notes</label>' +
     '<input id="search-input" autofocus type="search" placeholder="Try loops or notes"><div id="search-results"></div>');
   showSearch("");
+  loadNotes().then(() => {
+    if(dialog.open && dialog.querySelector("#search-input")) showSearch(dialog.querySelector("#search-input").value);
+  }).catch(() => {});
 }
 function showSearch(value) {
   const items = [
@@ -101,7 +118,8 @@ function saveNote(form) {
   const next="notes/"+n.id;
   if (route===next) render(); else location.hash="/"+next;
 }
-function render() {
+async function render() {
+  const version=++renderVersion;
   cleanup?.(); cleanup=null;
   if (client.pending) client.stop("Navigation stopped the current run.");
   route=location.hash.replace(/^#\/?/,"") || "home";
@@ -109,7 +127,26 @@ function render() {
   const parts=route.split("/");
   active=sections.some(s=>s.id===parts[0])?parts[0]:"home";
   if (active!==parts[0]) { location.hash="/home"; return; }
-  const learning=(active==="learn" || active==="practice")?resolveLearning(parts):null;
+  let learning=null, learningModule=null, workspaceModule=null;
+  try {
+    if(active==="learn" || active==="practice") {
+      learningModule=await import("./learning-controller.js");
+      if(version!==renderVersion) return;
+      learning=learningModule.resolveLearning(parts);
+    }
+    if(active==="playground") {
+      workspaceModule=await import("./workspace.js");
+      if(version!==renderVersion) return;
+    }
+    if(active==="notes") {
+      await loadNotes();
+      if(version!==renderVersion) return;
+    }
+  } catch(error) {
+    if(version!==renderVersion) return;
+    root.innerHTML='<main class="boot"><h1>Could not load this section</h1><p>'+esc(error.message)+'</p><button class="btn secondary" onclick="location.reload()">Retry</button></main>';
+    return;
+  }
   if((active==="learn" || active==="practice") && !learning) { location.hash="/"+active; return; }
   if(learning?.redirect) { location.hash="/"+learning.redirect; return; }
   if(learning?.kind==="lesson") store.position(route);
@@ -118,14 +155,14 @@ function render() {
   const main=root.querySelector("#main");
   main.dataset.route=route;
   if (active==="home") main.innerHTML=views.home(store);
-  if (learning) cleanup=mountLearning(main,learning,{store,client,render});
+  if (learning) cleanup=learningModule.mountLearning(main,learning,{store,client,render});
   if (active==="notes") {
     const note=store.notes(window.LEGACY_NOTES).notes.find(n=>n.id===parts[1]);
     main.innerHTML=parts[1] ? (note?views.noteView(note):'<h1>Note not found</h1><a href="#/notes">Browse notes</a>') : views.notesIndex(store);
   }
   if (active==="playground") {
     main.innerHTML=views.playground();
-    cleanup=mountWorkspace(main.querySelector("#workspace"),{key:"playground",code:examples.for,client,store,title:"Playground"});
+    cleanup=workspaceModule.mountWorkspace(main.querySelector("#workspace"),{key:"playground",code:examples.for,client,store,title:"Playground"});
   }
   const title=active==="notes" && parts[1] ? store.notes(window.LEGACY_NOTES).notes.find(n=>n.id===parts[1])?.title :
     learning?.kind==="lesson" ? learning.lesson.title+" · "+(stages.find(s=>s.id===learning.stage)?.title||"") : sections.find(s=>s.id===active).title;
@@ -192,15 +229,12 @@ document.addEventListener("submit",e=>{
 
 });
 window.addEventListener("hashchange",render);
-try {
-  const response=await fetch(new URL("../content/legacy-notes.json",import.meta.url));
-  if(!response.ok) throw new Error("Could not load the Notes library.");
-  window.LEGACY_NOTES=await response.json();
-  const traceResponse=await fetch(new URL("../content/recorded-example.json",import.meta.url));
-  if(!traceResponse.ok) throw new Error("Could not load the recorded example.");
-  window.RECORDED_EXAMPLE=await traceResponse.json();
-  render();
-} catch(error) {
-  root.innerHTML='<main class="boot"><h1>Learning Trace could not open</h1><p>'+esc(error.message)+'</p><p>Open the site through a local web server and refresh.</p></main>';
-}
-
+// Render immediately. The small recorded example is decorative and can arrive later.
+render();
+fetch(new URL("../content/recorded-example.json",import.meta.url))
+  .then(response => { if(!response.ok) throw new Error("Recorded example unavailable."); return response.json(); })
+  .then(data => {
+    window.RECORDED_EXAMPLE=data;
+    const output=document.querySelector("[data-recorded-output]");
+    if(output) output.textContent=data.output;
+  }).catch(() => {});

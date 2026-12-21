@@ -127,6 +127,19 @@ export function mountWorkspace(host, options) {
     finally { s.busy=false; if (host.isConnected) refresh(); }
   });
   refresh();
-  return () => { stop(); };
+  // Prepare Python only after a workspace is opened and the page is idle.
+  // Respect data-saving connections and cancel the scheduled work on navigation.
+  const connection=navigator.connection;
+  let warmHandle=null, idleHandle=null;
+  const warm=()=>{ if(host.isConnected && !client.ready && !client.pending) client.initialize().catch(()=>{}); };
+  if(!connection?.saveData && !["slow-2g","2g"].includes(connection?.effectiveType)) {
+    if("requestIdleCallback" in window) idleHandle=window.requestIdleCallback(warm,{timeout:2000});
+    else warmHandle=setTimeout(warm,500);
+  }
+  return () => {
+    stop();
+    if(idleHandle!==null) window.cancelIdleCallback(idleHandle);
+    if(warmHandle!==null) clearTimeout(warmHandle);
+  };
 }
 

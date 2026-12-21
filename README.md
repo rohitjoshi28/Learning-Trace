@@ -66,6 +66,7 @@ There is no account sync. Clearing browser storage removes local progress and ed
 index.html                 Website entry point
 app/                       Navigation, views, editor, workspace and progress
 content/
+  topics.js                Lightweight navigation metadata
   loops.js                 Seven teaching topics and coding tasks
   teaching-notes.js        Concept guidance and common mistakes
   question-bank.js         Shared question records and answer matching
@@ -112,6 +113,17 @@ Open these addresses in a fresh browser profile
 - [Default online runtime check](http://127.0.0.1:8767/tests/cdn.html)
 
 Results are saved under the ignored `.runtime/` directory. Browser journeys create learning activity in that browser profile. The normal website uses the online runtime unless `?local` is added to its address.
+
+## Loading and performance
+
+The homepage loads the navigation and a small topic summary. Learning views,
+the question bank, the editor workspace and Notes are loaded when needed.
+Python is prepared after a workspace opens and the browser is idle. Data-saving
+and slow connections skip this background preparation.
+
+The first Python load can take several seconds depending on the connection and
+device. Subsequent runs reuse the worker. The website remains usable while
+Python loads.
 
 ## Runtime limitations
 

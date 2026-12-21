@@ -1,13 +1,12 @@
 import {sections} from "../content/learning.js";
-import {escapeHTML as esc, icon, brand, button} from "./ui.js";
+import {escapeHTML as esc, icon, navigationIcon, brand, button} from "./ui.js";
 import {highlight} from "./editor.js";
-import {lessons} from "../content/loops.js";
-import {nextTopic} from "./progress.js";
+import {topics as lessons} from "../content/topics.js";
 const codeMarkup = code => String(code || "").split("\n").map(highlight).join("\n");
 
 export function navLinks(active, collapsed = false) {
   return sections.map(s => '<a href="#/' + s.id + '" class="nav-link ' + (active===s.id?"active":"") +
-    '" ' + (active===s.id?'aria-current="page"':"") + ' title="' + s.title + '">' + icon(s.icon) +
+    '" ' + (active===s.id?'aria-current="page"':"") + ' title="' + s.title + '">' + navigationIcon(s.icon) +
     '<span>' + s.title + '</span></a>').join("");
 }
 export function shell(active, store) {
@@ -16,6 +15,7 @@ export function shell(active, store) {
     '<div class="nav-label">WORKSPACE</div><nav aria-label="Main navigation">' + navLinks(active) + '</nav>' +
     '<div class="side-bottom"><button class="side-toggle" data-action="collapse" aria-label="Toggle sidebar">' + icon("panel") + '<span>Collapse sidebar</span></button></div></aside>' +
     '<div class="main-shell"><header class="topbar"><button class="icon-btn mobile-menu" data-action="menu" aria-label="Open navigation">' + icon("menu") + '</button>' +
+    '<a class="mobile-brand" href="#/home" aria-label="Learning Trace home">' + brand + '</a>' +
     '<div class="breadcrumb">Workspace <span>/</span> <strong>' + title + '</strong></div><div class="top-actions">' +
     '<button class="top-button" data-action="search" aria-label="Search">' + icon("search",18) + '<span>Search</span></button>' +
     '<button class="top-button" data-action="settings" aria-label="Settings">' + icon("settings",18) + '<span>Settings</span></button></div></header>' +
@@ -24,22 +24,22 @@ export function shell(active, store) {
 const heading = (kicker,title,description) => '<div class="page-heading"><div class="eyebrow">' + esc(kicker) +
   '</div><h1>' + esc(title) + '</h1><p>' + esc(description) + '</p></div>';
 export function home(store) {
-  const s=store.state, notes=store.notes(window.LEGACY_NOTES).notes;
-  const recentNotes=s.recent.filter(r=>r.route.startsWith("notes/")).map(r=>notes.find(n=>n.id===r.route.slice(6))).filter(Boolean);
+  const s=store.state;
+  const recentNotes=s.recent.filter(r=>r.route.startsWith("notes/"));
   const recentTopics=s.recent.filter(r=>r.route.startsWith("learn/"));
-  const next=nextTopic(s), position=s.position && s.position.startsWith("learn/loops/")?s.position:"learn/loops/"+next.id+"/teach";
+  const next=lessons.find(l=>!s.completedTopics.includes(l.id)) || lessons[0], position=s.position && s.position.startsWith("learn/loops/")?s.position:"learn/loops/"+next.id+"/teach";
   return '<div class="home-hero"><div class="hero-copy"><div class="eyebrow"><i class="square"></i> LEARNING TRACE</div>' +
     '<h1>Understand code by<br><em>seeing how it works.</em></h1><p>Predict a program, follow its execution and practise with real Python.</p>' +
     '<a class="btn primary" href="#/'+esc(position)+'">'+icon("arrow",18)+(s.position?"Continue Learning":"Start Learning")+'</a></div>' +
     '<div class="hero-illustration" aria-label="Example code and execution flow"><div class="illustration-title"><span class="dot"></span> Python · range()</div>' +
     '<pre><span class="tok-keyword">for</span> i <span class="tok-keyword">in</span> <span class="tok-builtin">range</span>(1, 5):\n    <span class="tok-builtin">print</span>(i)</pre>' +
-    '<div class="recorded">Recorded output · Pyodide 0.27.7<pre>'+esc(window.RECORDED_EXAMPLE.output)+'</pre></div></div></div>' +
+    '<div class="recorded">Recorded output · Pyodide 0.27.7<pre data-recorded-output>'+esc(window.RECORDED_EXAMPLE.output)+'</pre></div></div></div>' +
     '<div class="home-sections"><section><div class="section-title"><span class="eyebrow">LEARNING PATH</span><h2>Current module</h2></div>' +
     '<a class="module-row" href="#/learn"><span class="module-icon">'+icon("book",23)+'</span><span><strong>Python Loops</strong><small>'+s.completedTopics.length+' of '+lessons.length+' topics completed</small></span>'+icon("arrow")+'</a>' +
     '<div class="suggestion"><span class="eyebrow">SUGGESTED NEXT</span><p>'+esc(next.title)+'</p><a href="#/'+esc(position)+'">Open activity →</a></div></section>' +
     '<section><div class="section-title"><span class="eyebrow">YOUR WORKSPACE</span><h2>Recent activity</h2></div>' +
     (recentTopics.length?recentTopics.slice(0,4).map(r=>'<a class="recent-row" href="#/'+esc(r.route)+'">'+icon("book",18)+esc(r.title)+'</a>').join(""):'<p class="empty-copy">Your visited learning activities will appear here.</p>') +
-    '<h3 class="subheading">Recent notes</h3>'+(recentNotes.length?recentNotes.slice(0,4).map(n=>'<a class="recent-row" href="#/notes/'+esc(n.id)+'">'+icon("note",18)+esc(n.title)+'</a>').join(""):'<p class="empty-copy">Open a note to keep it close at hand.</p>')+
+    '<h3 class="subheading">Recent notes</h3>'+(recentNotes.length?recentNotes.slice(0,4).map(n=>'<a class="recent-row" href="#/'+esc(n.route)+'">'+icon("note",18)+esc(n.title)+'</a>').join(""):'<p class="empty-copy">Open a note to keep it close at hand.</p>')+
     '<a class="text-link" href="#/notes">Browse notes →</a></section></div>';
 }
 export function notesIndex(store) {

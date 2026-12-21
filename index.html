@@ -6,6 +6,19 @@
   <meta name="theme-color" content="#f3f7f5">
   <title>Learning Trace — Python learning studio</title>
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <script>
+    // Start fetching the small homepage module graph in parallel on web servers.
+    if (location.protocol !== "file:") {
+      for (const path of ["./app/main.js", "./app/views.js", "./app/storage.js", "./app/ui.js",
+        "./app/editor.js", "./engine/client.js", "./content/learning.js", "./content/topics.js",
+        "./content/notes-adapter.mjs"]) {
+        const link = document.createElement("link");
+        link.rel = "modulepreload";
+        link.href = path;
+        document.head.append(link);
+      }
+    }
+  </script>
   <link rel="stylesheet" href="./styles/app.css">
 </head>
 <body>
