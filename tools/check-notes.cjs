@@ -8,12 +8,12 @@ const snapshot=JSON.parse(fs.readFileSync(path.join(root,"content/legacy-notes.j
  for(const n of snapshot.NotesData.NOTES){
   examples.push({id:n.id,code:n.code,output:n.output});
   const guide=snapshot.NoteGuides[n.categorySlug];
-  for(const e of [...(guide.basics||[]),...(guide.examples||[])])
-   examples.push({id:n.id+"/"+e.title,code:e.code,output:e.output});
+  for(const e of [...(guide.basics||[]),...(guide.examples||[]),...(guide.topics||[]).flatMap(t=>t.sections.flatMap(s=>s.examples.map((e,i)=>({...e,title:t.id+" "+s.title+" "+i}))))])
+   examples.push({id:n.id+"/"+e.title,code:e.code,input:e.input,output:e.output});
  }
  const failures=[];
  for(const example of examples){
-  p.globals.set("_request",JSON.stringify({code:example.code}));
+  p.globals.set("_request",JSON.stringify({code:example.code,input:example.input||""}));
   const result=JSON.parse(p.runPython("run_request(_request)"));
   const actual=result.final.output.replace(/\n$/,"");
   if(result.status!=="completed"||actual!==example.output)failures.push({id:example.id,actual,expected:example.output,error:result.error});

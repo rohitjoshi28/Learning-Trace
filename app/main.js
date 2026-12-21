@@ -97,7 +97,7 @@ function noteEditor(note = null) {
   dialogContent(note?"Edit note":"New note", '<form id="note-form" class="dialog-fields">' +
     '<label for="edit-title">Title</label><input id="edit-title" name="title" value="' + esc(n.title) + '" required autofocus>' +
     '<label for="edit-category">Category</label><select id="edit-category" name="categorySlug">' +
-    ["loops","strings","lists"].map(c=>'<option value="' + c + '" ' + (c===n.categorySlug?"selected":"") + '>' + c[0].toUpperCase()+c.slice(1) + '</option>').join("") + '</select>' +
+    ["fundamentals","loops","strings","lists"].map(c=>'<option value="' + c + '" ' + (c===n.categorySlug?"selected":"") + '>' + c[0].toUpperCase()+c.slice(1) + '</option>').join("") + '</select>' +
     field("Summary","summary",n.summary) + field("Concept explanation","concept",n.concept,5) +
     field("Syntax reference","syntax",n.syntax) + field("Example code","code",n.code) + field("Expected output","output",n.output) +
     field("Rules, one per line","rules",(n.rules||[]).join("\n")) + field("Key points, one per line","points",(n.points||[]).join("\n")) +

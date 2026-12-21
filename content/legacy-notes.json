@@ -2,26 +2,86 @@
   "NotesData": {
     "CATEGORIES": [
       {
+        "slug": "fundamentals",
+        "name": "Python Fundamentals",
+        "status": "active"
+      },
+      {
         "slug": "loops",
-        "name": "Loops",
+        "name": "Python Loops",
         "status": "active"
       },
       {
         "slug": "strings",
-        "name": "Strings",
+        "name": "Python Strings",
         "status": "active"
       },
       {
         "slug": "lists",
-        "name": "Lists",
+        "name": "Python Lists",
         "status": "active"
       }
     ],
     "NOTES": [
       {
+        "id": "note-fundamentals",
+        "categorySlug": "fundamentals",
+        "title": "Python Fundamentals",
+        "summary": "Output, comments, variables, types, input, operators and conditions: the base of every Python program.",
+        "concept": "A program stores values, works on them and chooses what to do. It runs from top to bottom unless a condition changes the path.",
+        "syntax": "name = value\nif condition:\n    print(name)",
+        "code": "name = \"Asha\"\nage = 19\nif age >= 18:\n    print(name, \"is an adult\")",
+        "output": "Asha is an adult",
+        "rules": [
+          "Assign a name before using it.",
+          "input() returns a string; convert before calculating.",
+          "Indentation defines blocks."
+        ],
+        "points": [
+          "Know the type of each value.",
+          "= assigns and == compares.",
+          "Read errors from the last line first."
+        ],
+        "mistakes": [
+          "Forgetting quotes around text.",
+          "Adding a string to a number.",
+          "Missing the colon or indentation after if."
+        ],
+        "lessonLinks": [
+          {
+            "href": "learn/fundamentals/fund-print",
+            "label": "Printing and Displaying Output"
+          },
+          {
+            "href": "learn/fundamentals/fund-comments",
+            "label": "Comments in Python"
+          },
+          {
+            "href": "learn/fundamentals/fund-variables",
+            "label": "Variables and Assignment"
+          },
+          {
+            "href": "learn/fundamentals/fund-types",
+            "label": "Basic Data Types"
+          },
+          {
+            "href": "learn/fundamentals/fund-input",
+            "label": "Taking User Input"
+          },
+          {
+            "href": "learn/fundamentals/fund-operators",
+            "label": "Operators"
+          },
+          {
+            "href": "learn/fundamentals/fund-conditionals",
+            "label": "Conditional Statements"
+          }
+        ]
+      },
+      {
         "id": "note-loops",
         "categorySlug": "loops",
-        "title": "Loops",
+        "title": "Python Loops",
         "summary": "A loop repeats a block of code. for is used when the sequence is known. while is used when repetition depends on a condition.",
         "concept": "Each pass is an iteration. The loop header decides whether the body runs. After the body, Python returns to the header. range(start, stop, step) begins at start, adds step, and stops before stop. A while loop checks its condition before every pass, so the body must change something that can make that condition false. break leaves the innermost loop immediately. continue skips the rest of that pass and goes back to the header. In a nested loop, the inner loop runs through all of its values once for each outer value.",
         "syntax": "for name in sequence:\n    statement\n\nfor i in range(start, stop, step):\n    statement\n\nwhile condition:\n    statement",
@@ -48,27 +108,39 @@
         ],
         "lessonLinks": [
           {
-            "href": "lesson/loops/loops-for-range",
-            "label": "for loops and range()"
+            "href": "learn/loops/range",
+            "label": "Repetition, for & range()"
           },
           {
-            "href": "lesson/loops/loops-while",
-            "label": "while loops"
+            "href": "learn/loops/variable",
+            "label": "Loop Variable & Iteration"
           },
           {
-            "href": "lesson/loops/loops-break-continue",
-            "label": "break and continue"
+            "href": "learn/loops/accumulator",
+            "label": "Accumulators"
           },
           {
-            "href": "lesson/loops/loops-nested",
-            "label": "Nested loops"
+            "href": "learn/loops/while",
+            "label": "while Loops & Stopping Conditions"
+          },
+          {
+            "href": "learn/loops/control",
+            "label": "break & continue"
+          },
+          {
+            "href": "learn/loops/nested",
+            "label": "Nested Loops"
+          },
+          {
+            "href": "learn/loops/bugs",
+            "label": "Common Loop Bugs"
           }
         ]
       },
       {
         "id": "note-strings",
         "categorySlug": "strings",
-        "title": "Strings",
+        "title": "Python Strings",
         "summary": "A string is an ordered sequence of characters. You can read characters by index, but you cannot change a character in place.",
         "concept": "A string is text enclosed in single or double quotation marks. Assign it to a name with =. For example, text = \"Python\" gives the name text a string value. Indexes start at 0. The last character is also index -1, the one before that is -2, and so on. len(text) is the number of characters, so the last valid positive index is len(text) - 1. A for loop over a string yields one character at a time. Because strings are immutable, text[0] = \"A\" is an error. To \"change\" a string, build a new one and assign it back, usually with + or +=.",
         "syntax": "text = \"Python\"\n# text is the name, = assigns, and \"Python\" is the string.\n# Single quotes work too.\nother = 'Python'",
@@ -95,59 +167,65 @@
         ],
         "lessonLinks": [
           {
-            "href": "lesson/strings/strings-indexing",
-            "label": "Indexing"
+            "href": "learn/strings/str-basics",
+            "label": "Creating and Working with Strings"
           },
           {
-            "href": "lesson/strings/strings-iteration",
-            "label": "Iteration"
+            "href": "learn/strings/str-index",
+            "label": "String Indexing and Slicing"
           },
           {
-            "href": "lesson/strings/strings-reassignment",
-            "label": "Reassignment"
+            "href": "learn/strings/str-methods",
+            "label": "String Methods and Immutability"
+          },
+          {
+            "href": "learn/strings/str-iteration",
+            "label": "Iterating Through Strings"
           }
         ]
       },
       {
         "id": "note-lists",
         "categorySlug": "lists",
-        "title": "Lists",
+        "title": "Python Lists",
         "summary": "A list stores values in order and lets you replace, grow, or read those values.",
-        "concept": "Square brackets create a list. nums[i] reads or replaces the value at index i. Unlike a string, this replacement changes the same list. append(x) adds one value at the end and returns None. Looping for x in nums gives each value, which is not a way to write back into that slot. To update by position, loop with for i in range(len(nums)) and assign nums[i]. A list used as a log grows only when you append the current value, so the order of \"update, then test, then append\" changes the stored history.",
+        "concept": "Square brackets create a list. nums[i] reads or replaces the value at index i. Unlike a string, this replacement changes the same list. append(x) adds one value at the end and returns None. Looping for x in nums gives each value, which is not a way to write back into that slot. To update by position, loop with for i in range(len(nums)) and assign nums[i]. To collect results, start with an empty list and append inside a loop.",
         "syntax": "nums = [3, 5, 7]\nnums[1] = 10\nnums.append(8)\n\nfor i in range(len(nums)):\n    nums[i] = nums[i] * 2",
         "code": "nums = [2, 4, 6]\nnums[1] = 10\nnums.append(8)\nprint(nums)",
         "output": "[2, 10, 6, 8]",
         "rules": [
           "List indexes follow the same rules as strings: 0 is first and -1 is last.",
           "nums[i] = value changes the list. It does not create a new list.",
-          "append returns None. nums = nums.append(x) replaces the list with None.",
-          "0 is not greater than 0. A \"positive\" filter using > 0 leaves 0 out.",
-          ">= 10 includes 10. > 10 does not."
+          "append returns None. nums = nums.append(x) rebinds the name nums to None."
         ],
         "points": [
           "Use a list when the number of values can change or when you need to update a position.",
           "Read a value with nums[i]. Replace it with nums[i] = expression.",
           "append is for adding a new last element, not for replacing an existing one.",
-          "If you need both a running total and a history, update the total before you decide whether to append it."
+          "Update a running total before appending it to a history."
         ],
         "mistakes": [
           "Looping for x in nums and expecting x = x * 2 to change the list.",
           "Saving the result of append, which is None.",
           "Updating a list copy in your head but forgetting earlier elements stay as they were.",
-          "Appending before the running total has been updated, so the log stores the previous total."
+          "Appending before the running total has been updated, so the history stores the previous total."
         ],
         "lessonLinks": [
           {
-            "href": "lesson/lists/lists-basics",
-            "label": "Indexing and mutability"
+            "href": "learn/lists/list-basics",
+            "label": "Creating and Accessing Lists"
           },
           {
-            "href": "lesson/lists/lists-append",
-            "label": "append()"
+            "href": "learn/lists/list-mutation",
+            "label": "Changing Lists"
           },
           {
-            "href": "lesson/lists/lists-operations",
-            "label": "Lists and loops"
+            "href": "learn/lists/list-methods",
+            "label": "Adding and Removing Items"
+          },
+          {
+            "href": "learn/lists/list-iteration",
+            "label": "Iterating and Working with Lists"
           }
         ]
       }
@@ -206,39 +284,555 @@
         "The stop value of range is excluded.",
         "Indentation defines the body.",
         "Nested loops restart the inner sequence for each outer pass."
+      ],
+      "topics": [
+        {
+          "id": "range",
+          "title": "Repetition, for & range()",
+          "syntax": [
+            "for name in iterable:\n    statement",
+            "range(stop)\nrange(start, stop)\nrange(start, stop, step)"
+          ],
+          "breakdown": [
+            [
+              "for / in",
+              "take values one at a time"
+            ],
+            [
+              "name",
+              "receives the current value"
+            ],
+            [
+              "start",
+              "first value, default 0"
+            ],
+            [
+              "stop",
+              "boundary that is never included"
+            ],
+            [
+              "step",
+              "change each time, default 1"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Repeat a task",
+              "text": [
+                "The indented body repeats; unindented code runs after the loop."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "for i in range(3):\n    print(\"Practise\")\nprint(\"Done\")",
+                  "output": "Practise\nPractise\nPractise\nDone"
+                }
+              ]
+            },
+            {
+              "title": "Start, stop and step",
+              "text": [
+                "To include an upper value n when counting up by 1, stop at n + 1."
+              ],
+              "steps": [
+                "The first range gives 2, 5, 8.",
+                "The second gives 1, 2, 3 and stops before 4."
+              ],
+              "examples": [
+                {
+                  "code": "for i in range(2, 9, 3):\n    print(i)\nfor i in range(1, 4):\n    print(i)",
+                  "output": "2\n5\n8\n1\n2\n3"
+                }
+              ]
+            },
+            {
+              "title": "Count the passes",
+              "text": [
+                "For step 1 the number of passes is stop - start, if that is positive. A negative step counts down. len() counts the values for any step."
+              ],
+              "steps": [
+                "Counting down gives 5, 3, 1.",
+                "range(2, 11, 3) holds 2, 5, 8.",
+                "Start is already past stop, so the last range is empty."
+              ],
+              "examples": [
+                {
+                  "code": "print(list(range(5, 0, -2)))\nprint(len(range(2, 11, 3)))\nprint(list(range(5, 1)))",
+                  "output": "[5, 3, 1]\n3\n[]"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "A step of 0 raises ValueError.",
+            "range() accepts integers only.",
+            "Counting down to include n, use n - 1 as the stop."
+          ],
+          "mistakes": [
+            {
+              "wrong": "for i in range(1, 5):  # wanted 1 to 5\n    print(i)",
+              "right": "for i in range(1, 6):\n    print(i)",
+              "why": "Off-by-one: stop is excluded."
+            }
+          ],
+          "points": [
+            "range(n) gives n values, 0 to n - 1."
+          ],
+          "intro": "A for loop runs its body once for each value in a sequence."
+        },
+        {
+          "id": "variable",
+          "title": "Loop Variable & Iteration",
+          "syntax": [
+            "for item in iterable:\n    use item"
+          ],
+          "breakdown": [
+            [
+              "item",
+              "loop variable"
+            ],
+            [
+              "iterable",
+              "supplies values in order"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Follow the assignment",
+              "text": [
+                "Changing the loop variable inside the body does not change the next value supplied."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "for i in range(3):\n    print(\"got\", i)\n    i = 100\n    print(\"changed to\", i)",
+                  "output": "got 0\nchanged to 100\ngot 1\nchanged to 100\ngot 2\nchanged to 100"
+                }
+              ]
+            },
+            {
+              "title": "After the loop",
+              "text": [
+                "The last assigned value remains. An empty iterable assigns nothing."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "x = \"unchanged\"\nfor x in range(0):\n    print(x)\nprint(x)\nfor n in range(3):\n    pass\nprint(n)",
+                  "output": "unchanged\n2"
+                }
+              ]
+            },
+            {
+              "title": "Trace a changing expression",
+              "text": [
+                "Make one row per pass: value, expression, result."
+              ],
+              "steps": [
+                "Pass 1: n is 1, so 1 * 1 + 1 is 2.",
+                "Pass 2: n is 2, result 5.",
+                "Pass 3: n is 3, result 10."
+              ],
+              "examples": [
+                {
+                  "code": "for n in range(1, 4):\n    print(n, n * n + 1)",
+                  "output": "1 2\n2 5\n3 10"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "Values arrive in the order the iterable supplies them.",
+            "A for loop asks the iterable for an iterator, which supplies one item at a time until none are left."
+          ],
+          "mistakes": [
+            {
+              "wrong": "for x in range(0):\n    pass\nprint(x)",
+              "right": "x = None\nfor x in range(0):\n    pass\nprint(x)",
+              "why": "x was never assigned, so reading it raises NameError."
+            }
+          ],
+          "points": [
+            "Use a descriptive loop variable name."
+          ],
+          "intro": "One pass through the body is an iteration. The loop variable gets the next value at the start of each."
+        },
+        {
+          "id": "accumulator",
+          "title": "Accumulators",
+          "syntax": [
+            "result = start_value\nfor item in iterable:\n    result = updated result"
+          ],
+          "breakdown": [
+            [
+              "start_value",
+              "0 for sums and counts, [] for lists"
+            ],
+            [
+              "+=",
+              "adds to the current value"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Build a sum",
+              "text": [
+                "Initialise before the loop, update inside it."
+              ],
+              "steps": [
+                "total is 0 before the loop.",
+                "It then becomes 1, 3, 6, 10."
+              ],
+              "examples": [
+                {
+                  "code": "total = 0\nfor n in range(1, 5):\n    total += n\n    print(n, total)",
+                  "output": "1 1\n2 3\n3 6\n4 10"
+                }
+              ]
+            },
+            {
+              "title": "Count matching items",
+              "text": [
+                "Indent the update under the condition."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "count = 0\nfor n in range(1, 11):\n    if n % 2 == 0:\n        count += 1\nprint(count)",
+                  "output": "5"
+                }
+              ]
+            },
+            {
+              "title": "Build a collection",
+              "text": [
+                "Start with an empty list and append each result."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "squares = []\nfor n in range(4):\n    squares.append(n * n)\nprint(squares)",
+                  "output": "[0, 1, 4, 9]"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "Resetting inside the loop throws away earlier results."
+          ],
+          "mistakes": [
+            {
+              "wrong": "total = 0\nfor n in [2, 3]:\n    total = n\nprint(total)",
+              "right": "total = 0\nfor n in [2, 3]:\n    total += n\nprint(total)",
+              "why": "= replaces the total instead of adding."
+            }
+          ],
+          "points": [
+            "Initialise, update, use after the loop."
+          ],
+          "intro": "An accumulator keeps a result across iterations."
+        },
+        {
+          "id": "while",
+          "title": "while Loops & Stopping Conditions",
+          "syntax": [
+            "while condition:\n    statement\n    update"
+          ],
+          "breakdown": [
+            [
+              "condition",
+              "checked before every pass"
+            ],
+            [
+              "update",
+              "moves toward making the condition False"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Check before running",
+              "text": [
+                "If the condition starts False, the body never runs."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "n = 0\nwhile n > 0:\n    print(\"inside\")\nprint(\"after\")",
+                  "output": "after"
+                }
+              ]
+            },
+            {
+              "title": "Update toward the boundary",
+              "text": [
+                "Trace the value just before each check. This is termination."
+              ],
+              "steps": [
+                "Checks with 3, 2 and 1 are True.",
+                "The check with 0 is False and the loop ends."
+              ],
+              "examples": [
+                {
+                  "code": "n = 3\nwhile n > 0:\n    print(n)\n    n -= 1\nprint(\"end\", n)",
+                  "output": "3\n2\n1\nend 0"
+                }
+              ]
+            },
+            {
+              "title": "Choose the right loop",
+              "text": [
+                "Use for to walk a sequence. Use while when a changing condition decides."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "balance = 100\nmonths = 0\nwhile balance < 130:\n    balance += 10\n    months += 1\nprint(months)",
+                  "output": "3"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "Without progress toward False, the loop is infinite. Stop it and fix the update.",
+            "A deliberate break is another way to end a while loop."
+          ],
+          "mistakes": [
+            {
+              "wrong": "n = 3\nwhile n > 0:\n    print(n)",
+              "right": "n = 3\nwhile n > 0:\n    print(n)\n    n -= 1",
+              "why": "n never changes, so the loop is infinite."
+            }
+          ],
+          "points": [
+            "Check the first and last condition tests."
+          ],
+          "intro": "A while loop repeats while its condition is true."
+        },
+        {
+          "id": "control",
+          "title": "break & continue",
+          "syntax": [
+            "if condition:\n    break",
+            "if condition:\n    continue"
+          ],
+          "breakdown": [
+            [
+              "break",
+              "ends the nearest loop now"
+            ],
+            [
+              "continue",
+              "skips the rest of this pass"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Exit early",
+              "text": [
+                "Stop once you have what you need."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "for n in [4, 7, 9]:\n    if n == 7:\n        print(\"found\")\n        break\n    print(\"checked\", n)",
+                  "output": "checked 4\nfound"
+                }
+              ]
+            },
+            {
+              "title": "Skip one pass",
+              "text": [
+                "The loop carries on with the next value. In a while loop, update before continue."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "n = 0\nwhile n < 4:\n    n += 1\n    if n == 2:\n        continue\n    print(n)",
+                  "output": "1\n3\n4"
+                }
+              ]
+            },
+            {
+              "title": "The nearest loop",
+              "text": [
+                "Inside nested loops they affect only the inner loop."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "for row in range(2):\n    for col in range(3):\n        if col == 1:\n            break\n        print(row, col)",
+                  "output": "0 0\n1 0"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "Statements after break or continue in that block do not run."
+          ],
+          "mistakes": [
+            {
+              "wrong": "n = 0\nwhile n < 3:\n    if n == 1:\n        continue\n    n += 1",
+              "right": "n = 0\nwhile n < 3:\n    n += 1\n    if n == 2:\n        continue\n    print(n)",
+              "why": "continue skipped the only update, so n stays 1 forever."
+            }
+          ],
+          "points": [
+            "break exits; continue moves on."
+          ],
+          "intro": "break leaves a loop. continue skips to its next pass."
+        },
+        {
+          "id": "nested",
+          "title": "Nested Loops",
+          "syntax": [
+            "for outer in first:\n    for inner in second:\n        statement"
+          ],
+          "breakdown": [
+            [
+              "outer",
+              "changes slowly"
+            ],
+            [
+              "inner",
+              "runs completely for each outer value"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Follow execution order",
+              "text": [
+                "List pairs in outer-first order."
+              ],
+              "steps": [
+                "2 outer passes x 3 inner passes = 6 lines."
+              ],
+              "examples": [
+                {
+                  "code": "for row in range(2):\n    for col in range(3):\n        print(row, col)",
+                  "output": "0 0\n0 1\n0 2\n1 0\n1 1\n1 2"
+                }
+              ]
+            },
+            {
+              "title": "Dependent ranges",
+              "text": [
+                "The inner range can use the outer variable. Add the passes row by row."
+              ],
+              "steps": [
+                "Rows make 1, 2 and 3 passes: 6 in total."
+              ],
+              "examples": [
+                {
+                  "code": "for row in range(1, 4):\n    for col in range(row):\n        print(\"*\", end=\"\")\n    print()",
+                  "output": "*\n**\n***"
+                }
+              ]
+            },
+            {
+              "title": "Accumulate across rows",
+              "text": [
+                "Where you initialise decides what the result means."
+              ],
+              "steps": [
+                "row_sum resets for each row.",
+                "total is set once, so it covers every pair."
+              ],
+              "examples": [
+                {
+                  "code": "total = 0\nfor row in range(1, 3):\n    row_sum = 0\n    for col in range(1, 4):\n        row_sum += row * col\n        total += row * col\n    print(row_sum)\nprint(total)",
+                  "output": "6\n12\n18"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "Indentation decides which loop a line belongs to."
+          ],
+          "mistakes": [
+            {
+              "wrong": "for r in range(2):\n    total = 0\n    for c in range(2):\n        total += 1\nprint(total)",
+              "right": "total = 0\nfor r in range(2):\n    for c in range(2):\n        total += 1\nprint(total)",
+              "why": "The reset inside the outer loop loses earlier rows."
+            }
+          ],
+          "points": [
+            "Passes multiply when the inner range is fixed."
+          ],
+          "intro": "A loop inside a loop. The inner loop restarts for every outer pass."
+        },
+        {
+          "id": "bugs",
+          "title": "Common Loop Bugs",
+          "syntax": [
+            "first value -> condition -> body -> update -> last pass"
+          ],
+          "breakdown": [
+            [
+              "trace",
+              "a table of variable values for each pass"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Check the boundary",
+              "text": [
+                "To include the last value, adjust stop. This avoids off-by-one errors."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "last = 3\nfor i in range(1, last + 1):\n    print(i)",
+                  "output": "1\n2\n3"
+                }
+              ]
+            },
+            {
+              "title": "Inspect the update",
+              "text": [
+                "A missing or reversed update can stop a while loop from ending."
+              ],
+              "steps": [
+                "n rises toward 4; n -= 1 would move away and never finish."
+              ],
+              "examples": [
+                {
+                  "code": "n = 1\nwhile n < 4:\n    print(n)\n    n += 1",
+                  "output": "1\n2\n3"
+                }
+              ]
+            },
+            {
+              "title": "Check indentation and initialisation",
+              "text": [
+                "Initialise before the loop and print the final result after it."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "total = 0\nfor n in [1, 2, 3]:\n    total += n\nprint(total)",
+                  "output": "6"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "Test with an empty range, one pass and a boundary value."
+          ],
+          "mistakes": [
+            {
+              "wrong": "for n in [1, 2]:\n    total = 0\n    total += n\nprint(total)",
+              "right": "total = 0\nfor n in [1, 2]:\n    total += n\nprint(total)",
+              "why": "The total restarts on every pass."
+            }
+          ],
+          "points": [
+            "A program can run without errors and still be wrong."
+          ],
+          "intro": "Check the first value, the condition, each update and the last pass."
+        }
       ]
     },
     "strings": {
-      "basics": [
-        {
-          "title": "1. String creation",
-          "use": "Quotes mark the beginning and end of text. text is the variable name, and = assigns the string to it. Single quotes work too.",
-          "code": "text = \"Python\"\nprint(text)",
-          "output": "Python",
-          "steps": [
-            "Python stores the six characters under the name text."
-          ]
-        },
-        {
-          "title": "2. String indexing",
-          "use": "text[index] reads one character. Positive indexes start at 0 on the left. Negative indexes start at -1 on the right.",
-          "code": "text = \"Python\"\nprint(text[0])\nprint(text[-1])",
-          "output": "P\nn",
-          "steps": [
-            "Index 0 selects P.",
-            "Index -1 selects n."
-          ]
-        },
-        {
-          "title": "3. String slicing",
-          "use": "text[start:stop] extracts a substring. The stop index is excluded.",
-          "code": "text = \"Python\"\nprint(text[0:3])",
-          "output": "Pyt",
-          "steps": [
-            "The slice takes indexes 0, 1 and 2, stopping before index 3."
-          ]
-        }
-      ],
       "fundamentals": "A string is an ordered sequence of characters enclosed in quotes. Strings are immutable, so changing text creates a new string.",
       "syntax": "Create a string by putting text in single or double quotes and assigning it to a name. The examples below then show indexing and slicing separately.",
       "principle": "A for loop over text yields one character at a time. Concatenation joins strings in the order written.",
@@ -290,6 +884,269 @@
         "Indexes start at zero.",
         "Strings cannot be changed by index.",
         "Concatenation order matters."
+      ],
+      "topics": [
+        {
+          "id": "str-basics",
+          "title": "Creating and Working with Strings",
+          "syntax": [
+            "text = \"Python\""
+          ],
+          "breakdown": [
+            [
+              "text",
+              "variable name"
+            ],
+            [
+              "=",
+              "assignment"
+            ],
+            [
+              "\"Python\"",
+              "string; single or double quotes"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Create text",
+              "text": [
+                "The quotes mark the ends and are not part of the value. len() gives the length, counting spaces."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "text = \"Python\"\ngreeting = 'Good day'\nprint(text)\nprint(len(text), len(greeting))\nprint(len(\"\"))",
+                  "output": "Python\n6 8\n0"
+                }
+              ]
+            },
+            {
+              "title": "Join and repeat",
+              "text": [
+                "+ joins strings, * repeats one, in checks whether text appears."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "word = \"go\" + \"al\"\nprint(word)\nprint(\"-\" * 10)\nprint(\"oa\" in word)\nprint(\"Age: \" + str(18))",
+                  "output": "goal\n----------\nTrue\nAge: 18"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "An empty string \"\" has length 0."
+          ],
+          "mistakes": [
+            {
+              "wrong": "print(\"Score: \" + 5)",
+              "right": "print(\"Score: \" + str(5))",
+              "why": "+ cannot join a string and a number."
+            }
+          ],
+          "points": [
+            "+ and * make new strings."
+          ],
+          "intro": "Creating a string assigns quoted text to a name. This is different from indexing (one character) and slicing (part of the text)."
+        },
+        {
+          "id": "str-index",
+          "title": "String Indexing and Slicing",
+          "syntax": [
+            "text[index]",
+            "text[start:stop]",
+            "text[start:stop:step]"
+          ],
+          "breakdown": [
+            [
+              "[ ]",
+              "selects by position"
+            ],
+            [
+              "start",
+              "included; omitted means the beginning"
+            ],
+            [
+              "stop",
+              "excluded; omitted means the end"
+            ],
+            [
+              "step",
+              "how far to move; negative goes backwards"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Index from either end",
+              "text": [
+                "Positive indexes start at 0. Negative indexes start at -1 from the right. The last positive index is len(text) - 1."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "text = \"Python\"\nprint(text[0], text[5])\nprint(text[-1], text[-6])",
+                  "output": "P n\nn P"
+                }
+              ]
+            },
+            {
+              "title": "Extract a slice",
+              "text": [
+                "Slices stop before stop."
+              ],
+              "steps": [
+                "text[0:3] takes indexes 0, 1, 2.",
+                "A step of -1 reverses the string.",
+                "A slice past the end is shortened, not an error."
+              ],
+              "examples": [
+                {
+                  "code": "text = \"Python\"\nprint(text[0:3])\nprint(text[:2])\nprint(text[2:])\nprint(text[::2])\nprint(text[::-1])\nprint(text[2:50])",
+                  "output": "Pyt\nPy\nthon\nPto\nnohtyP\nthon"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "An index outside the string raises IndexError."
+          ],
+          "mistakes": [
+            {
+              "wrong": "text = \"cat\"\nprint(text[3])",
+              "right": "text = \"cat\"\nprint(text[-1])",
+              "why": "The last index is 2, not 3."
+            }
+          ],
+          "points": [
+            "text[i] is one character; text[a:b] is a substring."
+          ],
+          "intro": "An index reads one character. A slice reads a range and makes a new string."
+        },
+        {
+          "id": "str-methods",
+          "title": "String Methods and Immutability",
+          "syntax": [
+            "result = text.method(arguments)"
+          ],
+          "breakdown": [
+            [
+              ".",
+              "calls a method belonging to the string"
+            ],
+            [
+              "result",
+              "keeps what the method returns"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Clean a label",
+              "text": [
+                "strip() removes surrounding whitespace; lower() and upper() change case."
+              ],
+              "steps": [
+                "strip() runs first, then lower() works on its result.",
+                "label itself still has its spaces."
+              ],
+              "examples": [
+                {
+                  "code": "label = \"  Data  \"\nclean = label.strip().lower()\nprint(clean)\nprint(clean.upper())\nprint(len(label), len(clean))",
+                  "output": "data\nDATA\n8 4"
+                }
+              ]
+            },
+            {
+              "title": "Replace text",
+              "text": [
+                "replace(old, new) replaces every match.",
+                "Extra tools: find() gives the first index or -1, count() counts matches, split() makes a list of words."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "text = \"red hat, red cap\"\nnew = text.replace(\"red\", \"blue\")\nprint(new)\nprint(text)\nprint(text.find(\"hat\"), text.count(\"red\"))\nprint(text.split())",
+                  "output": "blue hat, blue cap\nred hat, red cap\n4 2\n['red', 'hat,', 'red', 'cap']"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "You cannot assign to text[0]."
+          ],
+          "mistakes": [
+            {
+              "wrong": "name = \"asha\"\nname.upper()\nprint(name)",
+              "right": "name = \"asha\"\nname = name.upper()\nprint(name)",
+              "why": "The new string was thrown away."
+            }
+          ],
+          "points": [
+            "Save the returned value."
+          ],
+          "intro": "Strings are immutable: no method changes the original. Methods that transform text, such as upper(), return a new string."
+        },
+        {
+          "id": "str-iteration",
+          "title": "Iterating Through Strings",
+          "syntax": [
+            "for ch in text:\n    statement",
+            "for i in range(len(text)):\n    text[i]"
+          ],
+          "breakdown": [
+            [
+              "ch",
+              "current character"
+            ],
+            [
+              "i",
+              "current index"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Visit characters",
+              "text": [
+                "Loop over characters, or over indexes when you need positions."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "for ch in \"cat\":\n    print(ch)\nword = \"hi\"\nfor i in range(len(word)):\n    print(i, word[i])",
+                  "output": "c\na\nt\n0 h\n1 i"
+                }
+              ]
+            },
+            {
+              "title": "Count matches",
+              "text": [
+                "Start the counter before the loop."
+              ],
+              "steps": [
+                "The three a characters each add 1."
+              ],
+              "examples": [
+                {
+                  "code": "count = 0\nfor ch in \"banana\":\n    if ch == \"a\":\n        count += 1\nprint(count)",
+                  "output": "3"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "An empty string gives no iterations."
+          ],
+          "mistakes": [
+            {
+              "wrong": "word = \"cat\"\nfor ch in word:\n    ch = ch.upper()\nprint(word)",
+              "right": "word = \"cat\"\nresult = \"\"\nfor ch in word:\n    result += ch.upper()\nprint(result)",
+              "why": "Changing ch does not change the string."
+            }
+          ],
+          "points": [
+            "Build a new string to transform text."
+          ],
+          "intro": "A for loop visits each character from left to right."
+        }
       ]
     },
     "lists": {
@@ -344,6 +1201,860 @@
         "Indexes can be negative.",
         "append returns None, so do not assign its result back to the list.",
         "Use a new list when filtering values."
+      ],
+      "topics": [
+        {
+          "id": "list-basics",
+          "title": "Creating and Accessing Lists",
+          "syntax": [
+            "items = [value1, value2]",
+            "items[index]",
+            "items[start:stop]"
+          ],
+          "breakdown": [
+            [
+              "[ ]",
+              "creates a list, or selects from one"
+            ],
+            [
+              ",",
+              "separates elements"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Create and access",
+              "text": [
+                "Indexes start at 0; -1 is the last element. len() gives the number of elements."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "marks = [72, 85, 90]\nprint(marks[0], marks[-1])\nprint(len(marks))\nempty = []\nprint(len(empty))",
+                  "output": "72 90\n3\n0"
+                }
+              ]
+            },
+            {
+              "title": "Slice a list",
+              "text": [
+                "A slice is a new list and excludes stop."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "nums = [10, 20, 30, 40]\nprint(nums[1:3])\nprint(nums[:2])\nprint(nums[::-1])",
+                  "output": "[20, 30]\n[10, 20]\n[40, 30, 20, 10]"
+                }
+              ]
+            },
+            {
+              "title": "Split text into items",
+              "text": [
+                "split() cuts text at whitespace and returns a list of strings.",
+                "Basic operations: + joins lists, * repeats, in checks membership; sum(), min() and max() work on numbers."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "words = \"3 1 4\".split()\nprint(words)\nprint(\"\".split())",
+                  "output": "['3', '1', '4']\n[]"
+                },
+                {
+                  "code": "a = [3, 1]\nprint(a + [4], a * 2, 3 in a)\nprint(sum(a), min(a), max(a))",
+                  "output": "[3, 1, 4] [3, 1, 3, 1] True\n4 1 3"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "Indexing past the end, or any index of an empty list, raises IndexError."
+          ],
+          "mistakes": [
+            {
+              "wrong": "names = [\"Ana\" \"Raj\"]\nprint(len(names))",
+              "right": "names = [\"Ana\", \"Raj\"]\nprint(len(names))",
+              "why": "Without the comma the strings join into one."
+            }
+          ],
+          "points": [
+            "A list index gives an element; a slice gives a list."
+          ],
+          "intro": "A list keeps values in order and can be changed."
+        },
+        {
+          "id": "list-mutation",
+          "title": "Changing Lists",
+          "syntax": [
+            "items[index] = value",
+            "copy = items[:]"
+          ],
+          "breakdown": [
+            [
+              "=",
+              "replaces the element at that index"
+            ],
+            [
+              "[:]",
+              "makes a shallow copy"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Update an item",
+              "text": [
+                "The length stays the same."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "nums = [3, 5, 7]\nnums[1] = 10\nprint(nums, len(nums))",
+                  "output": "[3, 10, 7] 3"
+                }
+              ]
+            },
+            {
+              "title": "Shared references",
+              "text": [
+                "A second name refers to the same list. A full slice copies the outer list."
+              ],
+              "steps": [
+                "b and a are one list, so b changes.",
+                "c is a separate outer list."
+              ],
+              "examples": [
+                {
+                  "code": "a = [1, 2]\nb = a\nc = a[:]\na[0] = 99\nprint(b)\nprint(c)",
+                  "output": "[99, 2]\n[1, 2]"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "A shallow copy still shares any lists nested inside."
+          ],
+          "mistakes": [
+            {
+              "wrong": "nums = [1, 2]\nnums[2] = 3",
+              "right": "nums = [1, 2]\nnums.append(3)",
+              "why": "Assignment cannot create a new position."
+            }
+          ],
+          "points": [
+            "Copy when the original must stay unchanged."
+          ],
+          "intro": "Lists are mutable: you can change them in place."
+        },
+        {
+          "id": "list-methods",
+          "title": "Adding and Removing Items",
+          "syntax": [
+            "items.append(value)",
+            "items.insert(index, value)",
+            "items.extend(values)",
+            "items.remove(value)",
+            "items.pop(index)"
+          ],
+          "breakdown": [
+            [
+              "append",
+              "adds one element at the end"
+            ],
+            [
+              "insert",
+              "adds before the given index"
+            ],
+            [
+              "extend",
+              "adds every item of another sequence"
+            ],
+            [
+              "remove",
+              "deletes the first matching value"
+            ],
+            [
+              "pop",
+              "removes by index and returns it; default is last"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Append and extend",
+              "text": [
+                "append() adds one object, even if it is a list. insert() places it at a position."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "items = [1]\nitems.append(2)\nitems.extend([3, 4])\nitems.insert(0, 0)\nprint(items)\nitems.append([5, 6])\nprint(items, len(items))",
+                  "output": "[0, 1, 2, 3, 4]\n[0, 1, 2, 3, 4, [5, 6]] 6"
+                }
+              ]
+            },
+            {
+              "title": "Remove an item",
+              "text": [
+                "remove() takes a value; pop() takes a position."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "items = [\"a\", \"b\", \"c\", \"b\"]\nitems.remove(\"b\")\nprint(items)\nlast = items.pop()\nfirst = items.pop(0)\nprint(last, first, items)",
+                  "output": "['a', 'c', 'b']\nb a ['c']"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "remove() raises ValueError if the value is absent; check with in first.",
+            "pop() on an empty list raises IndexError."
+          ],
+          "mistakes": [
+            {
+              "wrong": "nums = [1]\nnums = nums.append(2)\nprint(nums)",
+              "right": "nums = [1]\nnums.append(2)\nprint(nums)",
+              "why": "append() returns None, so the name nums was rebound to None."
+            }
+          ],
+          "points": [
+            "Most changing methods return None; pop() returns the removed item."
+          ],
+          "intro": "Methods add or remove elements in the same list."
+        },
+        {
+          "id": "list-iteration",
+          "title": "Iterating and Working with Lists",
+          "syntax": [
+            "for item in items:\n    statement",
+            "numbers = list(map(int, words))"
+          ],
+          "breakdown": [
+            [
+              "item",
+              "current element"
+            ],
+            [
+              "map(int, words)",
+              "applies int to each word"
+            ],
+            [
+              "list( )",
+              "collects the results"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Convert a sequence of numbers",
+              "text": [
+                "Numbers split from text are strings until converted."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "words = \"4 8 2\".split()\nnumbers = list(map(int, words))\nprint(numbers)",
+                  "output": "[4, 8, 2]"
+                }
+              ]
+            },
+            {
+              "title": "Sum a list",
+              "text": [
+                "Start the total before the loop."
+              ],
+              "steps": [
+                "total becomes 4, 12, then 14."
+              ],
+              "examples": [
+                {
+                  "code": "total = 0\nfor n in [4, 8, 2]:\n    total += n\nprint(total)",
+                  "output": "14"
+                }
+              ]
+            },
+            {
+              "title": "Build a filtered list",
+              "text": [
+                "Append matches to a new list; the original is unchanged."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "marks = [35, 70, 40]\npassed = []\nfor m in marks:\n    if m >= 40:\n        passed.append(m)\nprint(passed)\nprint(marks)",
+                  "output": "[70, 40]\n[35, 70, 40]"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "Use range(len(items)) when you need to assign to positions.",
+            "Do not remove from a list while looping over it."
+          ],
+          "mistakes": [
+            {
+              "wrong": "nums = [1, 2]\nfor n in nums:\n    n *= 2\nprint(nums)",
+              "right": "nums = [1, 2]\nfor i in range(len(nums)):\n    nums[i] *= 2\nprint(nums)",
+              "why": "Changing the loop variable leaves the list unchanged."
+            }
+          ],
+          "points": [
+            "Read with for item; update with indexes."
+          ],
+          "intro": "Loop over a list to read, total or select its elements."
+        }
+      ]
+    },
+    "fundamentals": {
+      "topics": [
+        {
+          "id": "fund-print",
+          "title": "Printing and Displaying Output",
+          "syntax": [
+            "print(value)",
+            "print(first, second)",
+            "print(f\"text {expression}\")"
+          ],
+          "breakdown": [
+            [
+              "print",
+              "the built-in function that writes output"
+            ],
+            [
+              "( )",
+              "holds the arguments, the things to display"
+            ],
+            [
+              ",",
+              "separates arguments; print() puts a space between them"
+            ],
+            [
+              "f\"...{ }\"",
+              "f-string; the expression inside braces is evaluated"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Text and numbers",
+              "text": [
+                "\"5\" is text and 5 is a number. Both look the same when printed."
+              ],
+              "steps": [
+                "The first line shows the text without its quotes.",
+                "5 + 3 is calculated before printing.",
+                "The quoted version is text, so nothing is calculated."
+              ],
+              "examples": [
+                {
+                  "code": "print(\"Hello\")\nprint(5 + 3)\nprint(\"5 + 3\")",
+                  "output": "Hello\n8\n5 + 3"
+                }
+              ]
+            },
+            {
+              "title": "Multiple values",
+              "text": [
+                "Use commas or an f-string to combine text and values."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "apples = 4\nprint(\"Apples:\", apples)\nprint(f\"Twice that is {apples * 2}\")",
+                  "output": "Apples: 4\nTwice that is 8"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "By default each print() ends with a new line.",
+            "Quote literal text; leave variable names unquoted."
+          ],
+          "mistakes": [
+            {
+              "wrong": "print(Hello)",
+              "right": "print(\"Hello\")",
+              "why": "Without quotes Python looks for a variable called Hello."
+            }
+          ],
+          "points": [
+            "print() displays; it does not give a value back.",
+            "f-strings need the f before the opening quote."
+          ],
+          "intro": "print() shows information on screen. Text needs quotes; numbers do not."
+        },
+        {
+          "id": "fund-comments",
+          "title": "Comments in Python",
+          "syntax": [
+            "# whole-line comment",
+            "statement  # inline comment"
+          ],
+          "breakdown": [
+            [
+              "#",
+              "starts a comment that runs to the end of the line"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Separate explanation from code",
+              "text": [
+                "Put a short comment above the code it explains."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "# Price of two tickets\ntotal = 2 * 150\nprint(total)",
+                  "output": "300"
+                }
+              ]
+            },
+            {
+              "title": "Inline comments",
+              "text": [
+                "A # inside a quoted string is ordinary text, not a comment."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "score = 10  # starting score\nprint(\"Seat #\", score)",
+                  "output": "Seat # 10"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "Explain why, not what the code already says.",
+            "Update the comment when the code changes."
+          ],
+          "mistakes": [
+            {
+              "wrong": "# print(\"Done\")",
+              "right": "print(\"Done\")  # report success",
+              "why": "Commented-out code never runs."
+            }
+          ],
+          "points": [
+            "Comments do not change the output.",
+            "Python has no special multi-line comment; start each line with #."
+          ],
+          "intro": "A comment is a note for people. Python ignores it."
+        },
+        {
+          "id": "fund-variables",
+          "title": "Variables and Assignment",
+          "syntax": [
+            "name = value",
+            "name = name + amount"
+          ],
+          "breakdown": [
+            [
+              "name",
+              "letters, digits or underscores; cannot start with a digit or be a keyword such as for"
+            ],
+            [
+              "=",
+              "assigns; the right side is worked out first"
+            ],
+            [
+              "value",
+              "a literal or an expression"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Create and read",
+              "text": [
+                "Assign once, then use the name wherever you need the value."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "total = 25\nprint(total)",
+                  "output": "25"
+                }
+              ]
+            },
+            {
+              "title": "Trace an update",
+              "text": [
+                "Reassignment binds the name to a new value."
+              ],
+              "steps": [
+                "total starts as 10.",
+                "The right side reads 10 and calculates 15.",
+                "total now refers to 15."
+              ],
+              "examples": [
+                {
+                  "code": "total = 10\ntotal = total + 5\nprint(total)",
+                  "output": "15"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "Names are case-sensitive: age and Age differ.",
+            "A variable must be assigned before it is read."
+          ],
+          "mistakes": [
+            {
+              "wrong": "2nd = 5",
+              "right": "second = 5",
+              "why": "A name cannot start with a digit."
+            }
+          ],
+          "points": [
+            "= assigns, == compares."
+          ],
+          "intro": "A variable is a name that refers to a value."
+        },
+        {
+          "id": "fund-types",
+          "title": "Basic Data Types",
+          "syntax": [
+            "type(value)",
+            "int(text)   float(text)   str(value)   bool(value)"
+          ],
+          "breakdown": [
+            [
+              "int",
+              "whole number, such as 7"
+            ],
+            [
+              "float",
+              "decimal number, such as 2.5"
+            ],
+            [
+              "str",
+              "text, such as \"7\""
+            ],
+            [
+              "bool",
+              "True or False"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Recognise types",
+              "text": [
+                "type() tells you the type of a value."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "print(type(7))\nprint(type(2.5))\nprint(type(\"7\"))\nprint(type(True))",
+                  "output": "<class 'int'>\n<class 'float'>\n<class 'str'>\n<class 'bool'>"
+                }
+              ]
+            },
+            {
+              "title": "Convert a representation",
+              "text": [
+                "Digits inside quotes are text until you convert them."
+              ],
+              "steps": [
+                "Adding strings joins them, giving 44.",
+                "int() makes numbers, so the sum is 8."
+              ],
+              "examples": [
+                {
+                  "code": "text = \"4\"\nprint(text + text)\nprint(int(text) + int(text))\nprint(float(text))\nprint(\"Room \" + str(12))",
+                  "output": "44\n8\n4.0\nRoom 12"
+                }
+              ]
+            },
+            {
+              "title": "Boolean values",
+              "text": [
+                "A comparison produces a bool."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "age = 18\nadult = age >= 18\nprint(adult)\nprint(bool(\"\"), bool(\"a\"), bool(0))",
+                  "output": "True\nFalse True False"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "True and False start with capitals.",
+            "Empty text and zero convert to False."
+          ],
+          "mistakes": [
+            {
+              "wrong": "int(\"3.5\")",
+              "right": "float(\"3.5\")",
+              "why": "int() cannot read decimal text and raises ValueError."
+            }
+          ],
+          "points": [
+            "int(3.9) gives 3: it cuts off the decimal part."
+          ],
+          "intro": "Every value has a type that decides what you can do with it."
+        },
+        {
+          "id": "fund-input",
+          "title": "Taking User Input",
+          "syntax": [
+            "name = input(\"Prompt: \")",
+            "age = int(input())"
+          ],
+          "breakdown": [
+            [
+              "input",
+              "reads one line"
+            ],
+            [
+              "\"Prompt: \"",
+              "optional message shown before typing"
+            ],
+            [
+              "int( )",
+              "converts the returned string to a whole number"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Read a line",
+              "text": [
+                "Store the result so you can use it."
+              ],
+              "steps": [
+                "The user types Asha.",
+                "name holds \"Asha\"."
+              ],
+              "examples": [
+                {
+                  "code": "name = input()\nprint(\"Hello,\", name)",
+                  "output": "Hello, Asha",
+                  "input": "Asha"
+                }
+              ]
+            },
+            {
+              "title": "Convert before calculating",
+              "text": [
+                "Use int() for whole numbers and float() for decimals."
+              ],
+              "steps": [
+                "input() returns the text \"2.5\".",
+                "float() turns it into a number before multiplying."
+              ],
+              "examples": [
+                {
+                  "code": "price = float(input())\nprint(price * 4)",
+                  "output": "10.0",
+                  "input": "2.5"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "The result is a str even when the user types digits.",
+            "Text that is not a number raises ValueError on conversion."
+          ],
+          "mistakes": [
+            {
+              "wrong": "age = input()\nprint(age + 1)",
+              "right": "age = int(input())\nprint(age + 1)",
+              "why": "A string and a number cannot be added."
+            }
+          ],
+          "points": [
+            "Read, convert, then calculate."
+          ],
+          "intro": "input() waits for one line from the user and always returns a string."
+        },
+        {
+          "id": "fund-operators",
+          "title": "Operators",
+          "syntax": [
+            "a + b   a - b   a * b   a / b   a // b   a % b   a ** b",
+            "a == b   a != b   a > b   a < b   a >= b   a <= b",
+            "x += 2   x -= 2   x *= 2   x /= 2",
+            "p and q   p or q   not p"
+          ],
+          "breakdown": [
+            [
+              "/",
+              "division, always gives a float"
+            ],
+            [
+              "//",
+              "floor division: rounds down"
+            ],
+            [
+              "%",
+              "remainder"
+            ],
+            [
+              "**",
+              "power"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Arithmetic",
+              "text": [
+                "Use arithmetic operators on numbers.",
+                "Precedence, highest first: ( ), **, unary minus, * / // %, + -, comparisons, not, and, or. ** groups right to left."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "print(7 + 2, 7 - 2, 7 * 2)\nprint(7 / 2, 7 // 2, 7 % 2, 7 ** 2)\nprint(2 + 3 * 4, (2 + 3) * 4)",
+                  "output": "9 5 14\n3.5 3 1 49\n14 20"
+                }
+              ]
+            },
+            {
+              "title": "Compare values",
+              "text": [
+                "Each comparison gives True or False."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "print(5 == 5, 5 != 3)\nprint(4 > 4, 4 >= 4, 2 < 1, 2 <= 3)",
+                  "output": "True True\nFalse True False True"
+                }
+              ]
+            },
+            {
+              "title": "Update a value",
+              "text": [
+                "An update operator uses the current value and stores the result."
+              ],
+              "steps": [
+                "x goes 10, 15, 12, 24, then 6.0."
+              ],
+              "examples": [
+                {
+                  "code": "x = 10\nx += 5\nx -= 3\nx *= 2\nprint(x)\nx /= 4\nprint(x)",
+                  "output": "24\n6.0"
+                }
+              ]
+            },
+            {
+              "title": "Combine conditions",
+              "text": [
+                "and needs both sides true, or needs at least one, not reverses."
+              ],
+              "steps": [],
+              "examples": [
+                {
+                  "code": "age = 20\nticket = False\nprint(age >= 18 and ticket)\nprint(age >= 18 or ticket)\nprint(not ticket)",
+                  "output": "False\nTrue\nTrue"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "Use parentheses when the order is not obvious.",
+            "-3 ** 2 is -9 because ** is applied before the minus."
+          ],
+          "mistakes": [
+            {
+              "wrong": "x = 5\nif x = 5:\n    print(\"five\")",
+              "right": "x = 5\nif x == 5:\n    print(\"five\")",
+              "why": "A single = assigns and is a syntax error here."
+            }
+          ],
+          "points": [
+            "// rounds down, so -7 // 2 is -4."
+          ],
+          "intro": "Operators calculate, compare, update and combine values."
+        },
+        {
+          "id": "fund-conditionals",
+          "title": "Conditional Statements",
+          "syntax": [
+            "if condition:\n    statement",
+            "if condition:\n    statement\nelse:\n    statement",
+            "if first:\n    statement\nelif second:\n    statement\nelse:\n    statement"
+          ],
+          "breakdown": [
+            [
+              "if",
+              "starts the decision"
+            ],
+            [
+              "condition",
+              "an expression treated as True or False"
+            ],
+            [
+              ":",
+              "ends the header"
+            ],
+            [
+              "indentation",
+              "four spaces mark the block"
+            ]
+          ],
+          "sections": [
+            {
+              "title": "Choose a branch",
+              "text": [
+                "Use if alone for an optional action, or if-else for two paths."
+              ],
+              "steps": [
+                "35 >= 40 is False, so the else block runs."
+              ],
+              "examples": [
+                {
+                  "code": "marks = 35\nif marks >= 40:\n    print(\"Pass\")\nelse:\n    print(\"Try again\")",
+                  "output": "Try again"
+                }
+              ]
+            },
+            {
+              "title": "Multiple branches",
+              "text": [
+                "Conditions are tested from top to bottom. Only the first true branch runs."
+              ],
+              "steps": [
+                "The first test is False.",
+                "The second is True, so B prints and the rest is skipped."
+              ],
+              "examples": [
+                {
+                  "code": "marks = 82\nif marks >= 90:\n    print(\"A\")\nelif marks >= 75:\n    print(\"B\")\nelse:\n    print(\"C\")",
+                  "output": "B"
+                }
+              ]
+            },
+            {
+              "title": "Nested decisions",
+              "text": [
+                "An inner condition is tested only when the outer block runs."
+              ],
+              "steps": [
+                "The unindented last line runs whatever the conditions were."
+              ],
+              "examples": [
+                {
+                  "code": "age = 20\nhas_id = True\nif age >= 18:\n    if has_id:\n        print(\"Entry allowed\")\n    else:\n        print(\"Show ID\")\nprint(\"Checked\")",
+                  "output": "Entry allowed\nChecked"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            "Put the strictest test first in an elif chain.",
+            "else has no condition."
+          ],
+          "mistakes": [
+            {
+              "wrong": "x = 5\nif x > 0:\nprint(\"positive\")",
+              "right": "x = 5\nif x > 0:\n    print(\"positive\")",
+              "why": "The block must be indented."
+            }
+          ],
+          "points": [
+            "if, then any number of elif, then an optional else."
+          ],
+          "intro": "A conditional chooses which block of code runs."
+        }
       ]
     }
   }

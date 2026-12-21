@@ -1,7 +1,7 @@
 import {sections} from "../content/learning.js";
 import {escapeHTML as esc, icon, navigationIcon, brand, button} from "./ui.js";
 import {highlight} from "./editor.js";
-import {moduleIcon,moduleCardIcon,moduleGlyph,headingIcon,topicIcon} from "./curriculum-icons.js";
+import {moduleCardIcon,moduleCardGlyph,topicIcon,subtopicIcon} from "./curriculum-icons.js";
 import {allTopics as lessons,modules,moduleById,lessonRoute} from "../content/topics.js";
 const topicOf = route => { const id=String(route).split("/")[2]; return lessons.some(l=>l.id===id)?id:null; };
 const codeMarkup = code => String(code || "").split("\n").map(highlight).join("\n");
@@ -54,31 +54,43 @@ export function notesIndex(store) {
   return heading("REFERENCE LIBRARY","Notes","Read, edit and export your Python notes.") +
     '<div class="notes-actions">' + button("New note","new-note","primary") + button("Export notes","export-notes") +
     '<label class="btn secondary file-label">Import notes<input type="file" id="import-notes" accept="application/json,.json"></label></div>' +
-    categories.map(c => '<section class="note-group"><h2 class="crumb-icon">' + moduleGlyph(c.slug,18) + esc(c.name) + '</h2>' +
-      notes.filter(n=>n.categorySlug===c.slug).map(n=>'<a class="module-row" href="#/notes/' + esc(n.id) + '">' + moduleIcon(n.categorySlug) +
-      '<span><strong>' + esc(n.title) + '</strong><small>' + esc(n.summary) + '</small></span>' + icon("arrow") + '</a>').join("") + '</section>').join("") +
-    '<p class="muted small">The original PDF reader has no document attached.</p>';
+    categories.map(c => '<section class="note-group"><h2 class="crumb-icon">' + moduleCardGlyph(c.slug,18) + esc(c.name) + '</h2>' +
+      notes.filter(n=>n.categorySlug===c.slug).map(n=>'<a class="module-row" href="#/notes/' + esc(n.id) + '">' + moduleCardIcon(n.categorySlug) +
+      '<span><strong>' + esc(n.title) + '</strong><small>' + esc(n.summary) + '</small></span>' + icon("arrow") + '</a>').join("") + '</section>').join("");
 }
 function exampleBlock(e) {
   return '<section class="note-example"><h3>' + esc(e.title || "Example") + '</h3><p>' + esc(e.use || "") + '</p><pre class="code-sample">' +
     codeMarkup(e.code) + '</pre><h4>Expected output</h4><pre class="output">' + esc(e.output) + '</pre>' +
     (e.steps?.length ? '<ol>' + e.steps.map(s=>'<li>' + esc(s) + '</li>').join("") + '</ol>' : "") + '</section>';
 }
+// Notes are short by default: one collapsible block per topic, one example per subtopic.
+function topicBlock(t, list, number) {
+  const code = c => '<pre class="code-sample">' + codeMarkup(c) + '</pre>';
+  const sub = (s,i) => {
+    const e=s.examples[0];
+    return '<section class="note-sub"><h3>' + subtopicIcon(t.id,i) + '<span>' + number + '.' + (i+1) + ' ' + esc(s.title) + '</span></h3>' +
+      s.text.map(p => '<p>' + esc(p) + '</p>').join("") +
+      (e ? (e.input ? '<p>Typed input: ' + esc(e.input) + '</p>' : "") + code(e.code) + '<pre class="output">' + esc(e.output) + '</pre>' : "") + '</section>';
+  };
+  return '<details class="note-topic"><summary><h2>' + topicIcon(t.id,20) + '<span>' + number + '. ' + esc(t.title) + '</span></h2></summary>' +
+    '<p>' + esc(t.intro) + '</p>' + code(t.syntax.join("\n\n")) + t.sections.map(sub).join("") +
+    '<h4>Remember</h4>' + list([...t.rules,...t.points]) +
+    (t.mistakes.length ? '<h4>Avoid</h4>' + t.mistakes.map(m => '<p>' + esc(m.why) + '</p>' + code("# Wrong\n" + m.wrong + "\n\n# Right\n" + m.right)).join("") : "") +
+    '</details>';
+}
 export function noteView(note) {
   const guide=note.guide || {};
   const list = items => '<ul>' + (items||[]).map(i=>'<li>' + esc(i) + '</li>').join("") + '</ul>';
-  return '<div class="lesson-breadcrumb"><a href="#/notes">Notes</a> / <span class="crumb-icon">' + moduleGlyph(note.categorySlug) + esc(note.categorySlug) + '</span></div>' +
+  const topics=guide.topics||[];
+  return '<div class="lesson-breadcrumb"><a href="#/notes">Notes</a> / <span class="crumb-icon">' + moduleCardGlyph(note.categorySlug) + esc(note.categorySlug) + '</span></div>' +
     heading("PYTHON NOTES",note.title,note.summary) + button("Edit note","edit-note","secondary") +
-    '<article class="note-reader"><h2>Concept</h2><p>' + esc(note.concept) + '</p>' +
-    (guide.fundamentals?'<p>' + esc(guide.fundamentals) + '</p>':"") +
-    '<h2>Syntax</h2><pre class="code-sample">' + codeMarkup(note.syntax) + '</pre><h2>Example</h2>' +
-    exampleBlock({title:"Topic example",code:note.code,output:note.output}) +
-    (guide.basics||[]).concat(guide.examples||[]).map(exampleBlock).join("") +
-    (guide.principle?'<h2>How it works</h2><p>' + esc(guide.principle) + '</p>':"") +
-    (guide.variations?'<h2>Variations</h2><p>' + esc(guide.variations) + '</p>':"") +
-    (guide.edge?'<h2>Edge cases</h2><p>' + esc(guide.edge) + '</p>':"") +
-    '<h2>Rules</h2>' + list(note.rules) + '<h2>Common mistakes</h2>' + list(note.mistakes) + '<h2>Key points</h2>' + list(note.points) +
-    (guide.revision?'<h2>Revision</h2>' + list(guide.revision):"") + '</article>';
+    '<article class="note-reader"><h2>Quick revision</h2><pre class="code-sample">' + codeMarkup(note.syntax) + '</pre>' + list(note.points) +
+    '<details class="note-topic"><summary><h2>Overview, example and common mistakes</h2></summary><p>' + esc(note.concept) + '</p>' +
+    exampleBlock({title:"Example",code:note.code,output:note.output}) +
+    '<h4>Rules</h4>' + list(note.rules) + '<h4>Common mistakes</h4>' + list(note.mistakes) +
+    (guide.variations?'<h4>Variations</h4><p>' + esc(guide.variations) + '</p>':"") +
+    (guide.edge?'<h4>Edge cases</h4><p>' + esc(guide.edge) + '</p>':"") + '</details>' +
+    (topics.length ? '<p class="note-hint">Open a topic to read it.</p>' + topics.map((t,i)=>topicBlock(t,list,i+1)).join("") : "") + '</article>';
 }
 export function playground() {
   return heading("EXPERIMENT","Python Playground","Write and run Python with your own input, then inspect the recorded trace.") + '<div id="workspace"></div>';

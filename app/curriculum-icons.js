@@ -19,6 +19,9 @@ export function moduleIcon(moduleId, number) {
 // Main module card: same container and number badge, with the module's own icon.
 export const moduleCardIcon = (moduleId, number) => '<span class="module-icon py-module" aria-hidden="true">' +
   lucide(moduleCardIcons[moduleId],20,"ci") + (number ? '<b class="module-num">' + number + '</b>' : "") + '</span>';
+// Inline version of the module card icon, for Notes headings and breadcrumbs.
+export const moduleCardGlyph = (moduleId,size=16) => '<span class="glyph glyph-module" aria-hidden="true">' +
+  lucide(moduleCardIcons[moduleId],size,"ci") + '</span>';
 // Level 1, inline (breadcrumbs, headings).
 export const moduleGlyph = (moduleId,size=16) => {
   const name = iconNameFor("module",moduleId);

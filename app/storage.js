@@ -75,7 +75,12 @@ export class LearningStore {
   notes(snapshot) {
     const legacy = adaptLegacyNotes(snapshot.NotesData, snapshot.NoteGuides);
     const byId = new Map(legacy.notes.map(n => [n.id, n]));
-    for (const [id, note] of Object.entries(this.state.notes)) byId.set(id, note);
+    // Topic sections are bundled reference content and are not editable, so a saved copy of a
+    // bundled note always shows the current ones.
+    for (const [id, note] of Object.entries(this.state.notes)) {
+      const topics = byId.get(id)?.guide?.topics;
+      byId.set(id, topics ? {...note, guide: {...note.guide, topics}} : note);
+    }
     return {categories: legacy.categories, notes: [...byId.values()]};
   }
   saveNote(note) {
@@ -93,7 +98,7 @@ export class LearningStore {
     else if (data?.format === "learning-trace-notes" && data.version === 1 && Array.isArray(data.notes)) notes = data.notes;
     else throw new Error("Choose a Learning Trace export or a legacy NotesData and NoteGuides JSON file.");
     if (notes.some(n => !n || typeof n.id !== "string" || typeof n.title !== "string" ||
-      !["loops", "strings", "lists"].includes(n.categorySlug))) throw new Error("The file contains an invalid note.");
+      !["fundamentals", "loops", "strings", "lists"].includes(n.categorySlug))) throw new Error("The file contains an invalid note.");
     // Back up the current state before any imported data is written.
     this.backup(JSON.stringify(this.state));
     const count = notes.filter(n => !this.state.notes[n.id]).length;
