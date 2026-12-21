@@ -1,4 +1,5 @@
-import {lessons,lessonById} from "../content/loops.js";
+import {allLessons as lessons,lessonById,moduleForLesson,lessonPath} from "../content/curriculum.js";
+import {modules,moduleById} from "../content/topics.js";
 import {forTopic,byId} from "../content/question-bank.js";
 import {sectionKey,conceptSummary,assessmentIds} from "./progress.js";
 import {escapeHTML as esc,icon} from "./ui.js";
@@ -6,23 +7,43 @@ import {highlight} from "./editor.js";
 import {stages} from "../content/learning.js";
 import {teachingNotes} from "../content/teaching-notes.js";
 
-const base=id=>"#/learn/loops/"+id;
+const base=lessonPath;
+const noteSlug=id=>["loops","strings","lists"].includes(moduleForLesson(id)?.id)?moduleForLesson(id).id:null;
+const noteLink=id=>noteSlug(id)?'<p class="related-note"><a href="#/notes/note-'+noteSlug(id)+'">Related '+esc(noteSlug(id))+' notes →</a></p>':"";
 const codeBlock=code=>'<pre class="code-sample">'+String(code||"").split("\n").map(highlight).join("\n")+'</pre>';
 const heading=(label,title,desc)=>'<div class="page-heading"><div class="eyebrow">'+esc(label)+'</div><h1>'+esc(title)+'</h1><p>'+esc(desc)+'</p></div>';
 export function library(store) {
-  return heading("LEARNING LIBRARY","Python Loops","Seven topics follow the path from repetition to debugging.")+
-    '<div class="lesson-list">'+lessons.map((l,i)=>'<a class="module-row" href="'+base(l.id)+'/teach"><span class="module-icon">'+String(i+1).padStart(2,"0")+'</span><span><strong>'+esc(l.title)+'</strong><small>'+esc(l.intro)+'</small><small>4 sections · '+(store.state.completedTopics.includes(l.id)?"Completed":"In progress / available")+'</small></span>'+icon("arrow")+'</a>').join("")+'</div>';
+  const next=lessons.find(l=>!store.state.completedTopics.includes(l.id));
+  return heading("LEARNING LIBRARY","Python curriculum","Follow the modules in order or explore any available topic.")+
+    (next?'<p class="related-note">Recommended next · <a href="'+base(next.id)+'/teach">'+esc(next.title)+' →</a></p>':"")+
+    '<div class="lesson-list">'+modules.map((m,i)=>{
+      const done=m.topics.filter(t=>store.state.completedTopics.includes(t.id)).length;
+      const started=m.topics.some(t=>store.state.completed.some(k=>k.startsWith(t.id+":")) ||
+        [...store.state.quizAttempts,...store.state.implementationAttempts].some(a=>a.topic===t.id));
+      const status=done===m.topics.length?"Completed":done||started?"In progress":"Available";
+      return '<a class="module-row" href="#/learn/'+m.id+'"><span class="module-icon">'+String(i+1).padStart(2,"0")+'</span><span><strong>'+esc(m.title)+'</strong><small>'+esc(m.description)+'</small><small>'+status+' · '+done+' of '+m.topics.length+' topics completed</small></span>'+icon("arrow")+'</a>';
+    }).join("")+'</div>';
+}
+export function moduleView(id,store) {
+  const m=moduleById(id), index=modules.indexOf(m);
+  const prerequisite=index?'<p class="related-note">Suggested preparation · <a href="#/learn/'+modules[index-1].id+'">'+esc(modules[index-1].title)+' →</a></p>':"";
+  return '<div class="lesson-breadcrumb"><a href="#/learn">Learn</a> / <strong>'+esc(m.title)+'</strong></div>'+
+    heading("MODULE "+String(index+1).padStart(2,"0"),m.title,m.description)+prerequisite+
+    (m.id==="loops"?'<p class="related-note">Loop examples use simple lists to group values. The Lists module explains their operations in detail.</p>':"")+
+    '<div class="lesson-list">'+m.topics.map((t,i)=>{
+      const l=lessonById(t.id), done=store.state.completedTopics.includes(t.id);
+      return '<a class="module-row" href="'+base(t.id)+'/teach"><span class="module-icon">'+String(i+1).padStart(2,"0")+'</span><span><strong>'+esc(l.title)+'</strong><small>'+esc(l.intro)+'</small><small>4 sections · '+(done?"Completed":"Available")+'</small></span>'+icon("arrow")+'</a>';
+    }).join("")+'</div>';
 }
 export function header(id,stage,store) {
-  const l=lessonById(id), index=lessons.indexOf(l);
-  return '<div class="lesson-breadcrumb"><a href="#/learn">Learn</a> / <strong>Python Loops</strong></div>'+
-    heading("PYTHON LOOPS · "+String(index+1).padStart(2,"0"),l.title,l.intro)+
-    '<p class="related-note"><a href="#/notes/note-loops">Related Loops notes →</a></p>'+
+  const l=lessonById(id), m=moduleForLesson(id), index=m.topics.findIndex(t=>t.id===id);
+  return '<div class="lesson-breadcrumb"><a href="#/learn">Learn</a> / <a href="#/learn/'+m.id+'">'+esc(m.title)+'</a></div>'+
+    heading(m.title.toUpperCase()+" · "+String(index+1).padStart(2,"0"),l.title,l.intro)+noteLink(id)+
     '<nav class="stage-nav" aria-label="Learning sections">'+stages.map((s,i)=>'<a href="'+base(id)+'/'+s.id+'" '+(s.id===stage?'aria-current="page"':"")+'><span>'+(store.state.completed.includes(sectionKey(id,s.id))?"✓":String(i+1).padStart(2,"0"))+'</span>'+esc(s.title)+'</a>').join("")+'</nav>';
 }
 export function teaching(id,index,store) {
   const l=lessonById(id), step=l.steps[index], path=base(id)+"/teach/";
-  const notes=teachingNotes[id];
+  const notes=teachingNotes[id] || l.guide;
   return '<div class="activity-intro"><span class="eyebrow">TEACH · STEP '+(index+1)+' OF '+l.steps.length+'</span><h2>'+esc(step.title.trim())+'</h2><p>'+esc(step.text)+'</p></div>'+
     '<nav class="step-links" aria-label="Teaching steps">'+l.steps.map((s,i)=>'<a class="btn '+(i===index?"primary":"secondary")+'" href="'+path+i+'" '+(i===index?'aria-current="step"':"")+'> '+(i+1)+'. '+esc(s.title.trim())+'</a>').join("")+'</nav>'+
     '<section class="teaching-example"><h3>Python example</h3><p>Run the example and step through the trace to see the current line, variable values and output.</p>'+
@@ -84,7 +105,7 @@ export function revisionIntro(id,store) {
       const related=lessons.find(t=>t.tags.includes(c.tag));
       return '<li>'+esc(c.tag)+(related?' · <a href="'+base(related.id)+'/teach">Review '+esc(related.title)+'</a>':"")+'</li>';
     }).join("")+'</ul>':'<p>No repeated pattern of mistakes is established yet.</p>')+
-    '<a href="#/notes/note-loops">Open Loops notes →</a></section></div>';
+    noteLink(id)+'</section></div>';
 }
 export function assessmentSummary(id,store) {
   const ids=assessmentIds(id), records=[...store.state.quizAttempts,...store.state.implementationAttempts].filter(a=>a.context==="revision" && ids.includes(a.id));

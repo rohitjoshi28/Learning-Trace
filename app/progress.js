@@ -1,4 +1,4 @@
-import {lessons} from "../content/loops.js";
+import {allLessons as lessons} from "../content/curriculum.js";
 import {forTopic,questionBank} from "../content/question-bank.js";
 
 export const sectionKey=(topic,stage)=>topic+":"+stage;

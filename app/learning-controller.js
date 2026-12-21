@@ -1,4 +1,5 @@
-import {lessons,lessonById} from "../content/loops.js";
+import {lessonById,lessonPath,moduleForLesson} from "../content/curriculum.js";
+import {moduleById} from "../content/topics.js";
 import {byId,forTopic,matches} from "../content/question-bank.js";
 import {recordAnswer,recordSection} from "./progress.js";
 import * as view from "./learning-views.js";
@@ -13,11 +14,12 @@ export function resolveLearning(parts) {
   }
   if(parts[0]!=="learn") return null;
   if(parts.length===1) return {kind:"index"};
-  if(parts[1]!=="loops") return null;
-  if(parts.length===2) return {redirect:"learn/loops/range/teach"};
-  if(stages.some(s=>s.id===parts[2])) return {redirect:"learn/loops/range/"+parts[2]};
+  const module=moduleById(parts[1]);
+  if(!module) return null;
+  if(parts.length===2) return {kind:"module",module:module.id};
+  if(stages.some(s=>s.id===parts[2])) return {redirect:"learn/"+module.id+"/"+module.topics[0].id+"/"+parts[2]};
   const lesson=lessonById(parts[2]), stage=parts[3];
-  if(!lesson || !stages.some(s=>s.id===stage) || parts.length>5) return null;
+  if(!lesson || moduleForLesson(lesson.id)?.id!==module.id || !stages.some(s=>s.id===stage) || parts.length>5) return null;
   const raw=parts[4]||"0";
   if(!/^\d+$/.test(raw)) return null;
   const index=Number(raw), all=forTopic(lesson.id);
@@ -39,6 +41,7 @@ export function mountLearning(main,route,{store,client,render}) {
       }});
   };
   if(route.kind==="index") main.innerHTML=view.library(store);
+  if(route.kind==="module") main.innerHTML=view.moduleView(route.module,store);
   if(route.kind==="library") {
     main.innerHTML=view.practiceLibrary(store);
     const update=()=>{
@@ -54,7 +57,7 @@ export function mountLearning(main,route,{store,client,render}) {
     main.innerHTML=view.header(l.id,stage,store);
     if(stage==="teach") {
       main.insertAdjacentHTML("beforeend",view.teaching(l.id,index,store));
-      mount({key:"teach-"+l.id+"-"+index,code:l.steps[index].code,title:"Trace the example",readOnly:true});
+      mount({key:"teach-"+l.id+"-"+index,code:l.steps[index].code,input:l.steps[index].input||"",title:"Trace the example",readOnly:true});
     }
     if(stage==="implementation") {
       const q=forTopic(l.id).find(q=>q.type==="program");
@@ -72,8 +75,8 @@ export function mountLearning(main,route,{store,client,render}) {
     if(stage==="revision") {
       const qs=forTopic(l.id);
       if(index===0) main.insertAdjacentHTML("beforeend",view.revisionIntro(l.id,store)+
-        '<a class="btn primary" href="#/learn/loops/'+l.id+'/revision/1">Start final assessment →</a>'+
-        '<a class="btn secondary" href="#/learn/loops/'+l.id+'/revision/'+(qs.length+1)+'">View summary</a>');
+        '<a class="btn primary" href="'+lessonPath(l.id)+'/revision/1">Start final assessment →</a>'+
+        '<a class="btn secondary" href="'+lessonPath(l.id)+'/revision/'+(qs.length+1)+'">View summary</a>');
       else if(index>qs.length) main.insertAdjacentHTML("beforeend",view.assessmentSummary(l.id,store));
       else {
         // Revision uses one-based URLs to keep the overview at index zero.
@@ -92,7 +95,7 @@ export function mountLearning(main,route,{store,client,render}) {
       const status=f.querySelector("[data-predict-feedback]");
       status.textContent="Running Python…";
       try {
-        const result=await client.run(step.code);
+        const result=await client.run(step.code,step.input||"");
         if(result.status!=="completed") throw Error(result.error?.message||"Example did not finish.");
         store.state.implementationPredictions=store.state.implementationPredictions||[];
         store.state.implementationPredictions.push({topic:l.id,step:i,correct}); store.save();

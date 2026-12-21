@@ -35,7 +35,9 @@ try {
   win().addEventListener("unhandledrejection",e=>errors.push(String(e.reason)));
   check(q(".home-hero").textContent.includes("Start Learning"),"Fresh home");
   await route("learn");
-  check(q(".lesson-list").querySelectorAll("a").length===7,"Seven topics in library");
+  check(q(".lesson-list").querySelectorAll("a").length===4,"Four modules in library");
+  await route("learn/loops");
+  check(q(".lesson-list").querySelectorAll("a").length===7,"Seven preserved Loops topics");
   for(const l of lessons) {
     for(let i=0;i<l.steps.length;i++) {
       await route("learn/loops/"+l.id+"/teach/"+i);
@@ -79,12 +81,14 @@ try {
     await route("learn/loops/"+l.id+"/revision/6");
     check(q("#main").textContent.includes("5 of 5 questions attempted"),l.id+" evaluation");
   }
+  await route("learn/loops");
+  check(q(".lesson-list").textContent.includes("Completed"),"Completed Loops topics");
   await route("home");
-  check(q("#main").textContent.includes("7 of 7 topics completed"),"Completed topics on home");
   const loaded=new Promise(resolve=>frame.addEventListener("load",resolve,{once:true}));
   win().location.reload(); await loaded;
   await until(()=>q(".home-hero"),"refresh");
-  check(q("#main").textContent.includes("7 of 7 topics completed"),"Progress survives refresh");
+  await route("learn/loops");
+  check(q(".lesson-list").textContent.includes("Completed"),"Progress survives refresh");
   await route("practice");
   fill("#practice-search","range-bounds");
   check(q("#practice-results").textContent.includes("questions"),"Practice search");

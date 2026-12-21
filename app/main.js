@@ -2,7 +2,7 @@ import {browserStore} from "./storage.js";
 import {TraceClient} from "../engine/client.js";
 import {sections, stages, examples} from "../content/learning.js";
 import * as views from "./views.js";
-import {topics as lessons} from "../content/topics.js";
+import {allTopics as lessons,lessonRoute} from "../content/topics.js";
 import {escapeHTML as esc, icon, downloadJSON} from "./ui.js";
 
 const root = document.querySelector("#app"), dialog = document.querySelector("#dialog");
@@ -58,7 +58,7 @@ function search() {
 function showSearch(value) {
   const items = [
     ...sections.map(s => ({title:s.title, route:s.id, type:"Section"})),
-    ...lessons.map(l=>({title:l.title,route:"learn/loops/"+l.id+"/teach",type:"Lesson"})),
+    ...lessons.map(l=>({title:l.title,route:lessonRoute(l.id)+"/teach",type:"Lesson"})),
     ...store.notes(window.LEGACY_NOTES).notes.map(n => ({title:n.title, route:"notes/" + n.id, type:"Note"}))
   ];
   const q=value.trim().toLowerCase(), found=items.filter(i=>(i.title+" "+i.type).toLowerCase().includes(q));

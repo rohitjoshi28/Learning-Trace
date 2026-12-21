@@ -1,4 +1,5 @@
 import {lessons} from "./loops.js";
+import {coreQuestions} from "./core-questions.js";
 import {repairs} from "./repairs.js";
 
 // IDs are permanent. Records are shared by quizzes, revision and practice.
@@ -39,7 +40,7 @@ const specs = [
     ["PY-LOOP-027","Hard","choice","Which change counts every positive value?","count = 0\nfor n in [1, -1, 3]:\n    if n > 0:\n        pass","c","Increment inside the condition, once for each positive value.","indentation-scope",["accumulator-update"],["Set count = 0 inside the if","Add count += 1 after the loop","Replace pass with count += 1"]],
   ]]
 ];
-export const questionBank = specs.flatMap(([topic, rows]) => {
+const loopQuestions = specs.flatMap(([topic, rows]) => {
   const lesson=lessons.find(l=>l.id===topic);
   const entries=rows.map(([id,difficulty,type,prompt,code,answer,explanation,primary,secondary,options])=>({
     id,module:"python-loops",topic,subtopic:topic,difficulty,type,prompt,code,answer,explanation,
@@ -63,6 +64,7 @@ export const questionBank = specs.flatMap(([topic, rows]) => {
     evaluation:{kind:"output-cases"},verification:"provisionally-rated"});
   return entries;
 });
+export const questionBank = [...loopQuestions,...coreQuestions];
 export const byId = id => questionBank.find(q=>q.id===id);
 export const forTopic = id => questionBank.filter(q=>q.topic===id);
 export function matches(q, answer) {

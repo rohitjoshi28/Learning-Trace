@@ -1,10 +1,10 @@
 # Learning Trace
 
-**Learn Python loops by seeing how code runs.**
+**Learn Python by seeing how code runs.**
 
 Learning Trace is a free, browser-based Python learning studio. It combines structured explanations, real Python execution, line-by-line traces and practical assessment in one static website.
 
-The current curriculum is **Python Loops**, with seven topics and 35 shared practice questions. Python runs in the browser through Pyodide. No account, database or custom backend is required.
+The curriculum follows four modules — **Python Fundamentals**, **Python Loops**, **Python Strings** and **Python Lists**. Each topic includes Teach, Implementation, Quiz and Final Revision & Evaluation. Python runs in the browser through Pyodide. No account, database or custom backend is required.
 
 ## Getting started
 
@@ -35,7 +35,7 @@ Python loads on demand from jsDelivr using Pyodide 0.27.7. An internet connectio
 | Area | What you can do |
 | --- | --- |
 | Home | Continue your learning and see completed topics and recent activity. |
-| Learn | Explore seven Loops topics through Teach, Implementation, Quiz and Final Revision & Evaluation. |
+| Learn | Explore the four ordered modules or revisit any available topic. |
 | Teach | Read concept explanations, inspect read-only examples and step through real execution traces. |
 | Implementation | Edit and run Python, check coding tasks and optionally verify predictions. |
 | Quiz | Answer shared questions and receive feedback after submission. |
@@ -43,6 +43,13 @@ Python loads on demand from jsDelivr using Pyodide 0.27.7. An internet connectio
 | Practice | Search and filter the shared question bank by topic, difficulty, type and status. |
 | Notes | Read, edit, create, import and export notes. Restore a browser backup from Settings. |
 | Playground | Run your own Python with optional input and inspect variables, output and trace events. |
+
+### Curriculum order
+
+1. Python Fundamentals — printing, comments, variables, types, input, operators and conditions.
+2. Python Loops — seven existing topics listed below.
+3. Python Strings — creation, indexing and slicing, methods and iteration.
+4. Python Lists — creation, mutation, methods and iteration.
 
 ### Python Loops topics
 
@@ -68,6 +75,10 @@ app/                       Navigation, views, editor, workspace and progress
 content/
   topics.js                Lightweight navigation metadata
   loops.js                 Seven teaching topics and coding tasks
+  core-curriculum.js       Fundamentals lessons
+  sequence-curriculum.js   Strings and Lists lessons
+  curriculum.js            Ordered lesson access and routes
+  core-questions.js          New shared assessment records
   teaching-notes.js        Concept guidance and common mistakes
   question-bank.js         Shared question records and answer matching
   repairs.js               Code repair and completion tasks

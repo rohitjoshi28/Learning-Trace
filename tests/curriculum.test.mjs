@@ -9,8 +9,8 @@ import {resolveLearning} from "../app/learning-controller.js";
 
 test("seven ordered topics and stable shared question records",()=>{
   assert.equal(lessons.length,7);
-  assert.equal(questionBank.length,35);
-  assert.equal(new Set(questionBank.map(q=>q.id)).size,35);
+  assert.equal(questionBank.filter(q=>q.module==="python-loops").length,35);
+  assert.equal(new Set(questionBank.filter(q=>q.module==="python-loops").map(q=>q.id)).size,35);
   const tags=new Set(["range-bounds","loop-variable","accumulator-init","accumulator-update","iteration-count",
     "while-condition","loop-termination","break-continue","nested-order","off-by-one","indentation-scope"]);
   for(const l of lessons) {
@@ -47,7 +47,7 @@ test("teaching predictions and program cases agree with real Python",()=>{
     "   if r['status']!='completed' or out!=q['answer']: errors.append([q['id'],out,q['answer']])",
     "print(json.dumps(errors))"
   ].join("\n");
-  const r=spawnSync("python3",["-B","-c",python],{input:JSON.stringify({lessons,questions:questionBank}),encoding:"utf8"});
+  const r=spawnSync("python3",["-B","-c",python],{input:JSON.stringify({lessons,questions:questionBank.filter(q=>q.module==="python-loops")}),encoding:"utf8"});
   assert.equal(r.status,0,r.stderr); assert.deepEqual(JSON.parse(r.stdout),[]);
 });
 test("answers, routes and progress are separated by topic and context",()=>{
