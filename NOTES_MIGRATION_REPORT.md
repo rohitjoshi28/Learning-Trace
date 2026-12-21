@@ -1,20 +1,26 @@
-# Notes migration report
+# Notes guide
 
-The original Python Trace source stores notes as JavaScript data in notes-data.js and notes-guides.js. The source has no user note editing or browser note storage. Its PDF viewer has an empty URL and a placeholder.
+Learning Trace includes the preserved Python Trace Notes in `content/legacy-notes.json`. The adapter in `content/notes-adapter.mjs` exposes the original IDs, categories, explanations, examples, outputs and guides.
 
-## Integration
+## Using Notes
 
-The bundled content/legacy-notes.json is a read-only snapshot of the original CATEGORIES, NOTES and NoteGuides objects. The adapter retains IDs, category slugs, text, syntax, code, output, steps, rules and lesson links. The new reader presents the content in the Fieldwork design. Old lesson links remain in the data for reference; the old lesson routes are not available in this foundation.
+- Open **Notes** to browse Loops, Strings and Lists reference material.
+- Select a note to read its concept, syntax, examples and rules.
+- Use **Edit note** or **New note** to save changes in the current browser.
+- Use **Export notes** to keep a portable JSON copy.
+- Import a Learning Trace notes export or a compatible legacy NotesData and NoteGuides file.
 
-The application stores edits as an overlay keyed by note ID under learning-trace:state:v1. The original bundled records remain available. New notes receive a unique ID and use one of the existing categories.
+## Storage and recovery
 
-## Import, backup and export
+The original bundled records remain unchanged. Edits are stored as an overlay in browser storage under `learning-trace:state:v1`.
 
-Import accepts the legacy JSON shape or a version 1 Learning Trace notes export. The application saves the current state under a timestamped learning-trace:backup: key before import. If the backup fails, import stops. Existing edited overlays are retained on duplicate IDs. Settings can restore a backup and first saves the current state. Notes export includes the merged records and their guides.
+Import saves a backup of the current state first. Existing edited notes are retained when IDs overlap. Settings offers **Restore a backup** when backups are available.
 
-Browser storage belongs to the current browser and can be cleared by the user. Export a file for a portable copy. When browser storage is unavailable, the application uses memory for the current visit and reports the limitation.
+Browser storage can be cleared or unavailable. Export notes before changing browsers or clearing site data. A notes export contains notes, not a full learning-progress backup.
 
 ## Verification
 
-Chrome opened the bundled legacy Loops record, edited its title, reloaded and confirmed persistence. The browser journey imported the actual legacy snapshot and checked that a backup was created. The earlier Part 1 check verified all 18 original executable examples against Pyodide 0.27.7. Original project files were left untouched.
+`npm test` checks the Notes adapter and storage behaviour. The Notes execution check in `tools/check-notes.cjs` uses a local Pyodide distribution when available.
+
+The learning and Teach browser journeys are documented in the README.
 

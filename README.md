@@ -1,68 +1,134 @@
 # Learning Trace
 
-A static Python learning studio with a complete seven-topic Python Loops module.
-Learn through predictions, real Python traces, coding exercises, quizzes and
-revision. Practice uses the same question bank as the lessons.
+**Learn Python loops by seeing how code runs.**
 
-## Open locally
+Learning Trace is a free, browser-based Python learning studio. It combines structured explanations, real Python execution, line-by-line traces and practical assessment in one static website.
 
-On macOS, double-click **Open Learning Trace.command** in Finder. Keep the
-Terminal window open while using the site. The launcher opens Chrome at the
-local address it prints. If macOS blocks the launcher, right-click it and
-choose Open.
+The current curriculum is **Python Loops**, with seven topics and 35 shared practice questions. Python runs in the browser through Pyodide. No account, database or custom backend is required.
 
-Alternatively, open Terminal in this folder and run
+## Getting started
 
-    python3 -m http.server 8080 --bind 127.0.0.1
+### macOS
 
-Then visit http://127.0.0.1:8080/ in Chrome. Opening index.html directly from
-Finder cannot run the site's JavaScript modules. Python execution loads
-Pyodide 0.27.7 from jsDelivr on first use and requires an internet connection.
-The development-only ?local option uses a Pyodide distribution extracted to
-.runtime/package. That directory is excluded from Git.
+1. Open the project folder in Finder.
+2. Double-click **Open Learning Trace.command**.
+3. Keep the Terminal window open while using the website.
 
-## Learning
+The launcher opens Chrome at an available local address. If macOS blocks it, right-click the file and choose **Open**.
 
-The Loops module covers repetition and range, loop variables, accumulators,
-while conditions, break and continue, nested loops and common bugs. Each topic
-has Teach, Implementation, Quiz and Final Revision & Evaluation sections.
+### Any platform
 
-Teach presents explanations and read-only execution demonstrations. Finish Teach
-records completion without an assessment. Optional predictions are in Implementation,
-which also requires passing its public coding cases for completion. Quiz
-completion requires correct answers to its questions. Revision completion
-requires submitting every assessment question. Topic completion requires all
-four sections. Attempts and notes are stored in the browser when available.
+Install Python 3, open a terminal in the project folder and run
 
-The shared bank contains 35 provisionally rated questions. Practice supports
-search and topic, difficulty, type and status filters. Code is evaluated by
-running Python against public input cases. Cases are inspectable and passing
-them does not prove correctness for every possible input.
+```bash
+python3 -m http.server 8080 --bind 127.0.0.1
+```
 
-## Files
+Visit [http://127.0.0.1:8080/](http://127.0.0.1:8080/). If port 8080 is busy, choose another port and use it in the address.
 
-- `index.html`, `styles/app.css` — entry point and responsive styles
-- `app/` — navigation, learning views, progress, editor and trace workspace
-- `content/` — lessons, teaching guidance, question bank and legacy Notes
-- `engine/` — Pyodide worker, client and Python tracing and evaluation
-- `tests/` — JavaScript, Python and browser checks
-- `tools/` — local verification server and Notes checks
+Open the site through the local address. Opening `index.html` directly in Finder or a browser prevents JavaScript modules from loading.
 
-## Verify
+Python loads on demand from jsDelivr using Pyodide 0.27.7. An internet connection is needed on first use.
 
-With Node and Python 3 installed, run `npm test`. To run the checks separately
+## Learning experience
 
-    node --test tests/*.test.mjs
-    python3 -B -m unittest discover -s tests -p 'test_trace.py' -v
+| Area | What you can do |
+| --- | --- |
+| Home | Continue your learning and see completed topics and recent activity. |
+| Learn | Explore seven Loops topics through Teach, Implementation, Quiz and Final Revision & Evaluation. |
+| Teach | Read concept explanations, inspect read-only examples and step through real execution traces. |
+| Implementation | Edit and run Python, check coding tasks and optionally verify predictions. |
+| Quiz | Answer shared questions and receive feedback after submission. |
+| Final Revision | Review concepts, complete a mixed assessment and see suggestions based on recorded attempts. |
+| Practice | Search and filter the shared question bank by topic, difficulty, type and status. |
+| Notes | Read, edit, create, import and export notes. Restore a browser backup from Settings. |
+| Playground | Run your own Python with optional input and inspect variables, output and trace events. |
 
-For the Part 3 browser journey, extract Pyodide 0.27.7 to
-`.runtime/package`, run `python3 -B tools/part3-server.py`, and open
-http://127.0.0.1:8767/tests/part3.html in a fresh browser profile. Results are
-written to `.runtime/part3-browser-results.json`. The test changes learning
-progress in that browser profile.
+### Python Loops topics
 
-See [PART_3_REPORT.md](PART_3_REPORT.md) for verification and limitations.
-Trace playback steps through recorded events after execution. It does not
-pause Python while it runs. Notes can be edited, imported, exported and restored
-from browser backups.
+1. Repetition, `for` and `range()`
+2. Loop Variable & Iteration
+3. Accumulators
+4. `while` Loops & Stopping Conditions
+5. `break` & `continue`
+6. Nested Loops
+7. Common Loop Bugs
+
+### Progress and privacy
+
+Progress, attempts, code drafts, preferences and note edits are stored in the current browser when storage is available. Completing Teach is an explicit action. Implementation requires passing its coding cases, Quiz requires correct responses and Final Revision records completion after all assessment questions have been submitted.
+
+There is no account sync. Clearing browser storage removes local progress and edits. Export notes to keep a portable copy. If storage is unavailable, the app can continue in memory for the current visit.
+
+## Project structure
+
+```text
+index.html                 Website entry point
+app/                       Navigation, views, editor, workspace and progress
+content/
+  loops.js                 Seven teaching topics and coding tasks
+  teaching-notes.js        Concept guidance and common mistakes
+  question-bank.js         Shared question records and answer matching
+  repairs.js               Code repair and completion tasks
+  legacy-notes.json        Preserved Notes content
+  notes-adapter.mjs        Notes compatibility adapter
+  recorded-example.json    Recorded homepage example
+  learning.js              Navigation and section labels
+engine/
+  client.js                Worker lifecycle and timeouts
+  worker.js                Lazy Pyodide loading
+  trace.py                 Python execution, tracing and case evaluation
+styles/app.css             Responsive visual system
+assets/mark.svg            Application icon
+tests/                     Unit and browser checks
+tools/                     Local verification server and Notes check
+```
+
+## Testing
+
+With Node.js and Python 3 installed, run
+
+```bash
+npm test
+```
+
+The suite runs JavaScript checks and Python trace tests. Curriculum tests also execute teaching examples and reference programs against Python.
+
+### Browser checks
+
+The browser journeys use a local Pyodide distribution. To prepare it from the project folder with npm available
+
+```bash
+mkdir -p .runtime
+npm pack pyodide@0.27.7 --pack-destination .runtime
+tar -xzf .runtime/pyodide-0.27.7.tgz -C .runtime
+python3 -B tools/part3-server.py
+```
+
+Open these addresses in a fresh browser profile
+
+- [Complete learning journey](http://127.0.0.1:8767/tests/part3.html)
+- [Teach section checks](http://127.0.0.1:8767/tests/teach.html)
+- [Default online runtime check](http://127.0.0.1:8767/tests/cdn.html)
+
+Results are saved under the ignored `.runtime/` directory. Browser journeys create learning activity in that browser profile. The normal website uses the online runtime unless `?local` is added to its address.
+
+## Runtime limitations
+
+Trace playback uses recorded line events after execution. It does not pause Python while it is running. Some expressions and unusual loop forms cannot be visualised as individual iterations.
+
+The worker limits execution time and trace size. Code checks use public, inspectable test cases and cannot prove correctness for every possible input. An unavailable network or runtime can prevent Python from starting.
+
+## Documentation
+
+- [Changelog](CHANGELOG.md) — earlier releases and the current documentation update
+- [Trace schema](TRACE_SCHEMA.md) — execution events, limits and output
+- [Notes guide](NOTES_MIGRATION_REPORT.md) — Notes compatibility, backups and export
+- [Part 3 report](PART_3_REPORT.md) — historical verification and remaining educational validation
+
+## Repository
+
+[Learning Trace on GitHub](https://github.com/rohitjoshi28/Learning-Trace)
+
+Built by Rohit Joshi.
 
