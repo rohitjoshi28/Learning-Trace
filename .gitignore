@@ -2,3 +2,6 @@
 Thumbs.db
 *.log
 /tmp/
+.runtime/
+__pycache__/
+*.pyc

@@ -1,238 +1,29 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Learning Trace is an interactive Python learning platform. Learn loops, strings, and lists step by step through lessons, worked examples, implementation, and varied practice.">
-  <title>Learning Trace by Rohit Joshi</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=14">
-  <link rel="stylesheet" href="css/responsive.css?v=9">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f7f5">
+  <title>Learning Trace — Python learning studio</title>
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles/app.css">
 </head>
-<body class="nav-state-initial">
-  <a class="skip-link" href="#main-content">Skip to main content</a>
-
-  <header class="site-header">
-    <div class="container header-inner">
-      <a href="#home" class="brand" data-nav="home" aria-label="Learning Trace Home">
-        <img src="assets/images/logo.svg" alt="" width="28" height="28" class="brand-logo">
-        <span class="brand-text">
-          <span class="brand-name">Learning Trace</span>
-          <span class="brand-tag">By Rohit Joshi</span>
-        </span>
-      </a>
-
-      <button type="button" id="header-start-btn" class="btn btn-primary btn-sm header-start-btn">Start Learning</button>
-
-      <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
-        <ul class="nav-list">
-          <li><a href="#home" class="nav-link" data-nav="home">Home</a></li>
-          <li><a href="#curriculum" class="nav-link" data-nav="curriculum">Learn</a></li>
-          <li><a href="#loops" class="nav-link" data-nav="loops">Loops</a></li>
-          <li><a href="#strings" class="nav-link" data-nav="strings">Strings</a></li>
-          <li><a href="#lists" class="nav-link" data-nav="lists">Lists</a></li>
-          <li><a href="#notes" class="nav-link" data-nav="notes">Notes</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
-
-  <main id="main-content" class="site-main" tabindex="-1">
-    <!-- HOMEPAGE VIEW -->
-    <section id="view-home" class="view is-active" aria-labelledby="hero-heading">
-      <div class="hero-section">
-        <div class="container hero-grid">
-          <div class="hero-container">
-            <p class="eyebrow">Python learning, made practical</p>
-            <h1 id="hero-heading" class="hero-title">Code is easier when you can see it.</h1>
-            <p class="hero-subtitle">
-              Understand Python by exploring how code executes, how variables change, and why your logic works.
-            </p>
-            <div class="hero-actions">
-              <button type="button" id="start-learning-btn" class="btn btn-primary btn-lg">Start Learning</button>
-            </div>
-            <p class="hero-supporting">
-              Learn through examples. Practise your reasoning. Understand every step.
-            </p>
-            <div class="home-progress" aria-live="polite">
-              <span class="topic-progress-label">Session Progress</span>
-              <span id="home-progress-count" class="meta-text">0 / 10 lessons completed</span>
-              <span id="home-activity-count" class="meta-text">0 / 30 practice activities completed</span>
-              <div class="studio-progress-track"><div id="home-progress-fill" class="studio-progress-fill" style="width:0%"></div></div>
-            </div>
-          </div>
-
-          <aside class="hero-studio" aria-label="Execution studio preview">
-            <div class="studio-window">
-              <div class="studio-bar">
-                <span class="studio-filename">accumulator.py</span>
-                <span class="studio-step-pill">Step 5 / 8</span>
-              </div>
-              <div class="studio-code" aria-hidden="true">
-                <div class="studio-line"><span class="studio-ln">1</span><span><span class="tok-var">nums</span> <span class="tok-op">=</span> <span class="tok-punct">[</span><span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">4</span><span class="tok-punct">,</span> <span class="tok-number">6</span><span class="tok-punct">]</span></span></div>
-                <div class="studio-line"><span class="studio-ln">2</span><span><span class="tok-var">total</span> <span class="tok-op">=</span> <span class="tok-number">0</span></span></div>
-                <div class="studio-line"><span class="studio-ln">3</span><span><span class="tok-keyword">for</span> <span class="tok-var">n</span> <span class="tok-keyword">in</span> <span class="tok-var">nums</span><span class="tok-punct">:</span></span></div>
-                <div class="studio-line is-active"><span class="studio-ln">▶ 4</span><span>    <span class="tok-var">total</span> <span class="tok-op">+=</span> <span class="tok-var">n</span></span></div>
-                <div class="studio-line"><span class="studio-ln">5</span><span><span class="tok-func">print</span><span class="tok-punct">(</span><span class="tok-var">total</span><span class="tok-punct">)</span></span></div>
-              </div>
-              <div class="studio-state">
-                <div class="studio-state-head">
-                  <span class="studio-state-label">Variable State</span>
-                  <span class="studio-state-note">Line 4: total becomes 6</span>
-                </div>
-                <div class="studio-vars">
-                  <div class="studio-var"><span>nums</span><code>[2, 4, 6]</code></div>
-                  <div class="studio-var"><span>n</span><code>4</code></div>
-                  <div class="studio-var is-changed"><span>total</span><code>2 &rarr; 6</code></div>
-                </div>
-                <div class="studio-progress-row">
-                  <span class="studio-progress-label">Execution Progress</span>
-                  <div class="studio-progress-track"><div class="studio-progress-fill" style="width:62.5%;"></div></div>
-                </div>
-              </div>
-            </div>
-          </aside>
-        </div>
-      </div>
-
-      <section class="section" aria-labelledby="how-it-works-heading">
-        <div class="container">
-          <h2 id="how-it-works-heading" class="section-title">How you learn on Learning Trace</h2>
-          <ol class="learning-flow-grid">
-            <li class="flow-card">
-              <span class="flow-step" aria-hidden="true">01</span>
-              <h3 class="flow-title">Learn &amp; Observe</h3>
-              <p class="flow-desc">Start with a concise concept lesson and step through a worked Python example line by line.</p>
-            </li>
-            <li class="flow-card">
-              <span class="flow-step" aria-hidden="true">02</span>
-              <h3 class="flow-title">Practise &amp; Implement</h3>
-              <p class="flow-desc">Check your understanding with guided tasks, then write the Python logic yourself.</p>
-            </li>
-            <li class="flow-card">
-              <span class="flow-step" aria-hidden="true">03</span>
-              <h3 class="flow-title">Challenge &amp; Review</h3>
-              <p class="flow-desc">Solve fresh, varied tracing questions and pinpoint the exact step where any mistake begins.</p>
-            </li>
-          </ol>
-        </div>
-      </section>
-    </section>
-
-    <!-- CURRICULUM EXPLORER VIEW -->
-    <section id="view-curriculum" class="view" aria-label="Python topics" hidden>
-      <div class="container section">
-        <div id="curriculum-content"></div>
-      </div>
-    </section>
-
-    <!-- TOPIC OVERVIEW VIEW (Loops / Strings / Lists) -->
-    <section id="view-topic" class="view" aria-labelledby="topic-heading" hidden>
-      <div class="container section">
-        <div id="topic-content"></div>
-      </div>
-    </section>
-
-    <!-- NOTES & PDF VIEW -->
-    <section id="view-notes" class="view" aria-label="Python notes" hidden>
-      <div class="container section">
-        <div id="notes-content"></div>
-      </div>
-    </section>
-
-    <!-- LESSON PROGRESSION VIEW (Learn -> Example -> Guided -> Implement -> Challenge) -->
-    <section id="view-lesson" class="view" aria-labelledby="lesson-heading" hidden>
-      <div class="container section">
-        <div id="lesson-content"></div>
-      </div>
-    </section>
-
-    <!-- EXERCISE WORKSPACE VIEW (Direct exercise / challenge route) -->
-    <section id="view-exercise" class="view" aria-labelledby="exercise-detail-heading" hidden>
-      <div class="container section">
-        <div id="exercise-detail-content"></div>
-      </div>
-    </section>
-  </main>
-
-  <!-- TOPIC SELECTION MODAL -->
-  <div
-    id="topic-modal"
-    class="modal-backdrop"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="topic-modal-title"
-    hidden
-  >
-    <div class="modal-dialog" role="document">
-      <div class="modal-header">
-        <h2 id="topic-modal-title" class="modal-title">Select what you want to learn.</h2>
-        <button type="button" id="topic-modal-close" class="modal-close-btn" aria-label="Close topic selection">
-          <span aria-hidden="true">&times;</span>
-        </button>
-      </div>
-      <p class="modal-subtitle">Choose a Python topic to begin its guided lessons, examples, and practice.</p>
-
-      <div class="modal-topic-list" role="radiogroup" aria-labelledby="topic-modal-title">
-        <button type="button" class="modal-topic-option" data-modal-topic="loops" role="radio" aria-checked="false">
-          <span class="modal-topic-head">
-            <span class="modal-topic-name">Python Loops</span>
-            <span class="modal-topic-meta">4 lessons</span>
-          </span>
-          <span class="modal-topic-desc"><code>for</code> loops, <code>range()</code>, <code>while</code> termination, <code>break</code>/<code>continue</code>, and nested loops.</span>
-        </button>
-
-        <button type="button" class="modal-topic-option" data-modal-topic="strings" role="radio" aria-checked="false">
-          <span class="modal-topic-head">
-            <span class="modal-topic-name">Python Strings</span>
-            <span class="modal-topic-meta">3 lessons</span>
-          </span>
-          <span class="modal-topic-desc">Positive/negative indexing, character iteration, concatenation, and string reassignment.</span>
-        </button>
-
-        <button type="button" class="modal-topic-option" data-modal-topic="lists" role="radio" aria-checked="false">
-          <span class="modal-topic-head">
-            <span class="modal-topic-name">Python Lists</span>
-            <span class="modal-topic-meta">3 lessons</span>
-          </span>
-          <span class="modal-topic-desc">Creating lists, indexing, updating elements in-place, <code>append()</code>, and mutability.</span>
-        </button>
-      </div>
-
-      <div class="modal-footer">
-        <button type="button" id="topic-modal-cancel" class="btn btn-secondary">Cancel</button>
-        <button type="button" id="topic-modal-continue" class="btn btn-primary" disabled>Continue</button>
-      </div>
-    </div>
-  </div>
-
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <div class="footer-brand">
-        <span class="brand-name">Learning Trace</span>
-        <span class="footer-note">Interactive Python learning &amp; tracing platform</span>
-      </div>
-      <span class="footer-credit">Built by Rohit Joshi</span>
-    </div>
-  </footer>
-
-  <script src="js/trace-data.js?v=7" defer></script>
-  <script src="js/evaluator.js?v=9" defer></script>
-  <script src="js/python-runner.js?v=7" defer></script>
-  <script src="js/curriculum-data.js?v=8" defer></script>
-  <script src="js/curriculum-catalog.js?v=6" defer></script>
-  <script src="js/notes-data.js?v=7" defer></script>
-  <script src="js/question-generator.js?v=10" defer></script>
-  <script src="js/exercises.js?v=14" defer></script>
-  <script src="js/notes-guides.js?v=3" defer></script>
-  <script src="js/notes-ui.js?v=8" defer></script>
-  <script src="js/beginner-guides.js?v=4" defer></script>
-  <script src="js/editor-tools.js?v=1" defer></script>
-  <script src="js/lesson-engine.js?v=21" defer></script>
-  <script src="js/navigation.js?v=8" defer></script>
-  <script src="js/app.js?v=13" defer></script>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="app" aria-live="off"><p class="boot">Opening Learning Trace…</p></div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <script>
+    if (location.protocol === "file:") {
+      const app = document.getElementById("app");
+      app.innerHTML = '<main class="boot"><h1>Open Learning Trace locally</h1><p>Chrome needs a local web address to run this website.</p><p>In Finder, open <strong>Open Learning Trace.command</strong> in this folder. Keep its Terminal window open.</p><p>If macOS asks for permission, right-click the command file and choose Open.</p></main>';
+    } else {
+      import("./app/main.js").catch(error => {
+        console.error(error);
+        document.getElementById("app").innerHTML = '<main class="boot"><h1>Learning Trace could not open</h1><p>Refresh the page. If the problem continues, start the site using Open Learning Trace.command.</p></main>';
+      });
+    }
+  </script>
+  <noscript>Enable JavaScript to use Learning Trace.</noscript>
 </body>
 </html>
+

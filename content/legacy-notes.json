@@ -1,0 +1,350 @@
+{
+  "NotesData": {
+    "CATEGORIES": [
+      {
+        "slug": "loops",
+        "name": "Loops",
+        "status": "active"
+      },
+      {
+        "slug": "strings",
+        "name": "Strings",
+        "status": "active"
+      },
+      {
+        "slug": "lists",
+        "name": "Lists",
+        "status": "active"
+      }
+    ],
+    "NOTES": [
+      {
+        "id": "note-loops",
+        "categorySlug": "loops",
+        "title": "Loops",
+        "summary": "A loop repeats a block of code. for is used when the sequence is known. while is used when repetition depends on a condition.",
+        "concept": "Each pass is an iteration. The loop header decides whether the body runs. After the body, Python returns to the header. range(start, stop, step) begins at start, adds step, and stops before stop. A while loop checks its condition before every pass, so the body must change something that can make that condition false. break leaves the innermost loop immediately. continue skips the rest of that pass and goes back to the header. In a nested loop, the inner loop runs through all of its values once for each outer value.",
+        "syntax": "for name in sequence:\n    statement\n\nfor i in range(start, stop, step):\n    statement\n\nwhile condition:\n    statement",
+        "code": "total = 0\nfor i in range(1, 5):\n    total += i\nprint(total)",
+        "output": "10",
+        "rules": [
+          "range(1, 5) produces 1, 2, 3, 4. The stop value is excluded.",
+          "range(5) starts at 0 and produces 0, 1, 2, 3, 4.",
+          "A while condition is tested before the body, including the first time.",
+          "break and continue affect only the innermost loop that contains them.",
+          "Nested loops multiply work: 2 outer passes with 4 inner passes run the inner body 8 times."
+        ],
+        "points": [
+          "Use for when you are walking a known sequence or a range.",
+          "Use while when you know the stopping rule but not the number of passes.",
+          "The loop variable keeps the value from the last successful assignment after the loop ends.",
+          "A while loop that never updates its condition variable does not finish."
+        ],
+        "mistakes": [
+          "Treating range(1, 5) as if it includes 5.",
+          "Reading the while variable as the last value that still passed the test, instead of the value after the update that made the test false.",
+          "Swapping break (leave the loop) and continue (skip to the next pass).",
+          "Expecting an outer loop and an inner loop to advance together one step at a time."
+        ],
+        "lessonLinks": [
+          {
+            "href": "lesson/loops/loops-for-range",
+            "label": "for loops and range()"
+          },
+          {
+            "href": "lesson/loops/loops-while",
+            "label": "while loops"
+          },
+          {
+            "href": "lesson/loops/loops-break-continue",
+            "label": "break and continue"
+          },
+          {
+            "href": "lesson/loops/loops-nested",
+            "label": "Nested loops"
+          }
+        ]
+      },
+      {
+        "id": "note-strings",
+        "categorySlug": "strings",
+        "title": "Strings",
+        "summary": "A string is an ordered sequence of characters. You can read characters by index, but you cannot change a character in place.",
+        "concept": "A string is text enclosed in single or double quotation marks. Assign it to a name with =. For example, text = \"Python\" gives the name text a string value. Indexes start at 0. The last character is also index -1, the one before that is -2, and so on. len(text) is the number of characters, so the last valid positive index is len(text) - 1. A for loop over a string yields one character at a time. Because strings are immutable, text[0] = \"A\" is an error. To \"change\" a string, build a new one and assign it back, usually with + or +=.",
+        "syntax": "text = \"Python\"\n# text is the name, = assigns, and \"Python\" is the string.\n# Single quotes work too.\nother = 'Python'",
+        "code": "word = \"code\"\nfirst = word[0]\nlast = word[-1]\nword = word + \"!\"\nprint(first, last, word)",
+        "output": "c e code!",
+        "rules": [
+          "The first character is index 0, not 1.",
+          "word[-1] is the last character. word[len(word)] raises IndexError.",
+          "Characters you read are strings of length 1, not numbers.",
+          "out + ch adds ch at the end. ch + out adds ch at the front and reverses the growing string.",
+          "Comparison uses ==. A single = assigns."
+        ],
+        "points": [
+          "Use indexing when you need a character at a known position.",
+          "Use a for loop when you need to look at every character.",
+          "Keep an empty result string before a loop that builds a new string.",
+          "Spaces are characters. Skipping them requires a condition, not a different index rule."
+        ],
+        "mistakes": [
+          "Using word[1] when you wanted the first character.",
+          "Trying to assign to word[i].",
+          "Writing ch + out when the goal is to append, which silently reverses the result.",
+          "Forgetting that range(len(text)) gives indexes, while for ch in text gives characters."
+        ],
+        "lessonLinks": [
+          {
+            "href": "lesson/strings/strings-indexing",
+            "label": "Indexing"
+          },
+          {
+            "href": "lesson/strings/strings-iteration",
+            "label": "Iteration"
+          },
+          {
+            "href": "lesson/strings/strings-reassignment",
+            "label": "Reassignment"
+          }
+        ]
+      },
+      {
+        "id": "note-lists",
+        "categorySlug": "lists",
+        "title": "Lists",
+        "summary": "A list stores values in order and lets you replace, grow, or read those values.",
+        "concept": "Square brackets create a list. nums[i] reads or replaces the value at index i. Unlike a string, this replacement changes the same list. append(x) adds one value at the end and returns None. Looping for x in nums gives each value, which is not a way to write back into that slot. To update by position, loop with for i in range(len(nums)) and assign nums[i]. A list used as a log grows only when you append the current value, so the order of \"update, then test, then append\" changes the stored history.",
+        "syntax": "nums = [3, 5, 7]\nnums[1] = 10\nnums.append(8)\n\nfor i in range(len(nums)):\n    nums[i] = nums[i] * 2",
+        "code": "nums = [2, 4, 6]\nnums[1] = 10\nnums.append(8)\nprint(nums)",
+        "output": "[2, 10, 6, 8]",
+        "rules": [
+          "List indexes follow the same rules as strings: 0 is first and -1 is last.",
+          "nums[i] = value changes the list. It does not create a new list.",
+          "append returns None. nums = nums.append(x) replaces the list with None.",
+          "0 is not greater than 0. A \"positive\" filter using > 0 leaves 0 out.",
+          ">= 10 includes 10. > 10 does not."
+        ],
+        "points": [
+          "Use a list when the number of values can change or when you need to update a position.",
+          "Read a value with nums[i]. Replace it with nums[i] = expression.",
+          "append is for adding a new last element, not for replacing an existing one.",
+          "If you need both a running total and a history, update the total before you decide whether to append it."
+        ],
+        "mistakes": [
+          "Looping for x in nums and expecting x = x * 2 to change the list.",
+          "Saving the result of append, which is None.",
+          "Updating a list copy in your head but forgetting earlier elements stay as they were.",
+          "Appending before the running total has been updated, so the log stores the previous total."
+        ],
+        "lessonLinks": [
+          {
+            "href": "lesson/lists/lists-basics",
+            "label": "Indexing and mutability"
+          },
+          {
+            "href": "lesson/lists/lists-append",
+            "label": "append()"
+          },
+          {
+            "href": "lesson/lists/lists-operations",
+            "label": "Lists and loops"
+          }
+        ]
+      }
+    ]
+  },
+  "NoteGuides": {
+    "loops": {
+      "fundamentals": "A loop repeats a block. Use for to visit items in a sequence and while to repeat while a condition is true.",
+      "syntax": "for item in sequence: assigns each item in turn. Indent the body. A while condition is checked before every pass.",
+      "principle": "Python runs the body, then returns to the loop header. A false condition or exhausted sequence ends the loop.",
+      "examples": [
+        {
+          "title": "Count a range",
+          "use": "Count the number of slots used in a schedule.",
+          "code": "count = 0\nfor slot in range(2, 8, 2):\n    count += 1\n    print(slot, count)",
+          "output": "2 1\n4 2\n6 3",
+          "steps": [
+            "range produces 2, 4 and 6. The stop value 8 is excluded.",
+            "Each pass increments count before printing it."
+          ]
+        },
+        {
+          "title": "Stop with a condition",
+          "use": "Reduce a balance until it is no longer positive.",
+          "code": "balance = 5\nwhile balance > 0:\n    balance -= 2\n    print(balance)",
+          "output": "3\n1\n-1",
+          "steps": [
+            "The first check is true and balance changes from 5 to 3.",
+            "After the last subtraction balance is -1. The next check is false."
+          ]
+        },
+        {
+          "title": "Skip and stop",
+          "use": "Process readings until a negative value signals the end.",
+          "code": "for reading in [3, 0, 7, -1, 9]:\n    if reading < 0:\n        break\n    if reading == 0:\n        continue\n    print(reading)",
+          "output": "3\n7",
+          "steps": [
+            "Zero skips the print statement.",
+            "The negative reading stops the loop before 9 is visited."
+          ]
+        },
+        {
+          "title": "Visit pairs",
+          "use": "Label seats by row and column.",
+          "code": "for row in range(2):\n    for seat in range(2):\n        print(row, seat)",
+          "output": "0 0\n0 1\n1 0\n1 1",
+          "steps": [
+            "The inner loop starts at zero for each row.",
+            "An empty range would skip its body entirely."
+          ]
+        }
+      ],
+      "variations": "A negative range step counts backward when the start is greater than the stop. break exits the nearest loop; continue skips the rest of its current pass.",
+      "edge": "range(0) is empty. A while condition can be false on the first check. Make sure a while loop can change its condition.",
+      "revision": [
+        "The stop value of range is excluded.",
+        "Indentation defines the body.",
+        "Nested loops restart the inner sequence for each outer pass."
+      ]
+    },
+    "strings": {
+      "basics": [
+        {
+          "title": "1. String creation",
+          "use": "Quotes mark the beginning and end of text. text is the variable name, and = assigns the string to it. Single quotes work too.",
+          "code": "text = \"Python\"\nprint(text)",
+          "output": "Python",
+          "steps": [
+            "Python stores the six characters under the name text."
+          ]
+        },
+        {
+          "title": "2. String indexing",
+          "use": "text[index] reads one character. Positive indexes start at 0 on the left. Negative indexes start at -1 on the right.",
+          "code": "text = \"Python\"\nprint(text[0])\nprint(text[-1])",
+          "output": "P\nn",
+          "steps": [
+            "Index 0 selects P.",
+            "Index -1 selects n."
+          ]
+        },
+        {
+          "title": "3. String slicing",
+          "use": "text[start:stop] extracts a substring. The stop index is excluded.",
+          "code": "text = \"Python\"\nprint(text[0:3])",
+          "output": "Pyt",
+          "steps": [
+            "The slice takes indexes 0, 1 and 2, stopping before index 3."
+          ]
+        }
+      ],
+      "fundamentals": "A string is an ordered sequence of characters enclosed in quotes. Strings are immutable, so changing text creates a new string.",
+      "syntax": "Create a string by putting text in single or double quotes and assigning it to a name. The examples below then show indexing and slicing separately.",
+      "principle": "A for loop over text yields one character at a time. Concatenation joins strings in the order written.",
+      "examples": [
+        {
+          "title": "Read and slice",
+          "use": "Extract a prefix from a product code.",
+          "code": "label = \"AB204\"\nprint(label[0], label[-1])\nprint(label[:2])",
+          "output": "A 4\nAB",
+          "steps": [
+            "Index 0 selects A and index -1 selects 4.",
+            "The slice ends before index 2."
+          ]
+        },
+        {
+          "title": "Count characters",
+          "use": "Count a letter in a word.",
+          "code": "word = \"letter\"\ncount = 0\nfor ch in word:\n    if ch == \"t\":\n        count += 1\nprint(count)",
+          "output": "2",
+          "steps": [
+            "Only the two t characters increment count.",
+            "The final print runs after the loop."
+          ]
+        },
+        {
+          "title": "Reverse by building",
+          "use": "Read a short label in reverse order.",
+          "code": "result = \"\"\nfor ch in \"cat\":\n    result = ch + result\n    \nprint(result)",
+          "output": "tac",
+          "steps": [
+            "The result changes from empty to c, then ac, then tac.",
+            "Putting ch first reverses the order."
+          ]
+        },
+        {
+          "title": "Transform selectively",
+          "use": "Normalize a label while removing spaces.",
+          "code": "clean = \"\"\nfor ch in \"a b\":\n    if ch != \" \":\n        clean += ch.upper()\nprint(clean)",
+          "output": "AB",
+          "steps": [
+            "The space fails the condition.",
+            "Uppercase characters are appended to a new string."
+          ]
+        }
+      ],
+      "variations": "Use len(text) for length. A slice with a negative step can reverse a string. Compare strings with == to test exact equality.",
+      "edge": "An empty string has length zero. Indexing it raises IndexError, while slicing it returns an empty string.",
+      "revision": [
+        "Indexes start at zero.",
+        "Strings cannot be changed by index.",
+        "Concatenation order matters."
+      ]
+    },
+    "lists": {
+      "fundamentals": "A list is an ordered, mutable collection. Create one with square brackets. Unlike a string, a list can be changed in place.",
+      "syntax": "items[i] reads an element. items[i] = value replaces it. items.append(value) adds one element at the end.",
+      "principle": "A for loop visits values in order. To change a particular slot, iterate over indexes or assign to that slot directly.",
+      "examples": [
+        {
+          "title": "Replace and append",
+          "use": "Update a list of scores.",
+          "code": "scores = [4, 7]\nscores[0] = 6\nscores.append(9)\nprint(scores)",
+          "output": "[6, 7, 9]",
+          "steps": [
+            "Replace the first score with 6.",
+            "append adds 9 at the end of the same list."
+          ]
+        },
+        {
+          "title": "Filter values",
+          "use": "Collect positive readings.",
+          "code": "readings = [-2, 0, 5, 3]\npositive = []\nfor n in readings:\n    if n > 0:\n        positive.append(n)\nprint(positive)",
+          "output": "[5, 3]",
+          "steps": [
+            "The negative value and zero are skipped.",
+            "The remaining values are appended in order."
+          ]
+        },
+        {
+          "title": "Remove an item",
+          "use": "Remove a processed item from a queue.",
+          "code": "queue = [\"a\", \"b\", \"c\"]\nfirst = queue.pop(0)\nprint(first)\nprint(queue)",
+          "output": "a\n['b', 'c']",
+          "steps": [
+            "pop(0) removes and returns the first element.",
+            "The remaining elements shift toward index 0."
+          ]
+        },
+        {
+          "title": "Find a running total",
+          "use": "Track cumulative purchases.",
+          "code": "totals = []\namount = 0\nfor price in [3, 5, 2]:\n    amount += price\n    totals.append(amount)\nprint(totals)",
+          "output": "[3, 8, 10]",
+          "steps": [
+            "Add each price to amount first.",
+            "Append the updated amount to preserve each running total."
+          ]
+        }
+      ],
+      "variations": "Use value in items to search for membership. remove(value) removes the first matching value; pop(index) removes and returns the indexed item.",
+      "edge": "An empty list has no valid index. pop on an empty list raises IndexError. Avoid removing items from the same list while iterating over it.",
+      "revision": [
+        "Indexes can be negative.",
+        "append returns None, so do not assign its result back to the list.",
+        "Use a new list when filtering values."
+      ]
+    }
+  }
+}

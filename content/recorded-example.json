@@ -1,0 +1,5 @@
+{
+  "code": "for i in range(1, 5):\n    print(i)",
+  "output": "1\n2\n3\n4\n",
+  "source": "Pyodide 0.27.7"
+}
