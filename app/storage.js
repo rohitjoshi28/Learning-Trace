@@ -3,7 +3,7 @@ import {adaptLegacyNotes} from "../content/notes-adapter.mjs";
 const KEY = "learning-trace:state:v1";
 const BACKUP = "learning-trace:backup:";
 const fresh = () => ({version: 1, position: null, recent: [], completed: [], completedTopics: [], quizAttempts: [],
-  implementationAttempts: [], mistakes: [], teachPredictions: [], drafts: {}, notes: {}, preferences: {collapsed: false, speed: 800}});
+  implementationAttempts: [], mistakes: [], teachPredictions: [], teachSteps: {}, drafts: {}, notes: {}, preferences: {collapsed: false, speed: 800}});
 const clone = value => JSON.parse(JSON.stringify(value));
 function validState(value) {
   return value && value.version === 1 && Array.isArray(value.recent) && Array.isArray(value.completed) &&
@@ -22,9 +22,17 @@ export class LearningStore {
         let data;
         try { data = JSON.parse(raw); } catch { this.backup(raw); return; }
         if (validState(data)) this.state = {...fresh(), ...data, preferences: {...fresh().preferences, ...data.preferences}};
-        else { this.backup(raw); }
+        else {
+          this.backup(raw);
+          // Keep every field that is still well formed.
+          for (const [k,v] of Object.entries(fresh())) {
+            const d=data?.[k];
+            if (d && typeof d==="object" && Array.isArray(d)===Array.isArray(v)) this.state[k]=Array.isArray(v)?d:{...v,...d};
+          }
+          if (typeof data?.position==="string") this.state.position=data.position;
+        }
       }
-    } catch { this.persistent = false; }
+    } catch { this.persistent = false; this.blocked = true; }
   }
   backup(raw) {
     if (!this.storage) throw new Error("Browser storage is unavailable. Export your notes first.");
@@ -46,8 +54,18 @@ export class LearningStore {
     this.save();
   }
   save() {
+    if (this.blocked) return;
+    this.state.updatedAt = Date.now();
     try { this.storage?.setItem(KEY, JSON.stringify(this.state)); }
     catch { this.persistent = false; }
+  }
+  reload() {
+    try { const d=JSON.parse(this.storage?.getItem(KEY)); if (validState(d)) this.state={...fresh(),...d}; } catch {}
+  }
+  teachStep(topic, index) {
+    const list=((this.state.teachSteps ||= {})[topic] ||= []);
+    if (!list.includes(index)) list.push(index);
+    this.save();
   }
   visit(route, title) {
     if (this.state.recent[0]?.route !== route) {

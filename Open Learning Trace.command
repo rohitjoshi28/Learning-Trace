@@ -7,10 +7,8 @@ fail() {
 }
 command -v python3 >/dev/null 2>&1 || fail "Python 3 is required to start Learning Trace. Install Python 3 and open this file again."
 port=8080
-while ! python3 -c 'import socket,sys; s=socket.socket(); s.bind(("127.0.0.1",int(sys.argv[1]))); s.close()' "$port" 2>/dev/null; do
-  (( port++ ))
-  (( port <= 8099 )) || fail "No available local port between 8080 and 8099."
-done
+# Always the same port: saved progress belongs to this exact address.
+python3 -c 'import socket; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); s.bind(("127.0.0.1",8080))' 2>/dev/null || fail "Port 8080 is busy. Close the other Learning Trace window (or the app using 8080), then try again."
 url="http://127.0.0.1:${port}/"
 python3 -m http.server "$port" --bind 127.0.0.1 --directory "$PWD" &
 server=$!

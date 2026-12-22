@@ -27,16 +27,19 @@
   <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
   <script>
     if (location.protocol === "file:") {
-      // Opened straight from disk: browsers block module scripts here, so load the prebuilt classic scripts.
+      // Fallback for direct opening. The localhost launcher remains recommended
+      // because file:// storage is separate from http://127.0.0.1:8080 storage.
       const app = document.getElementById("app");
       const load = src => new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = src; script.onload = resolve; script.onerror = () => reject(new Error("Could not load " + src));
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error("Could not load " + src));
         document.head.append(script);
       });
       load("./standalone/data.js").then(() => load("./standalone/app.js")).catch(error => {
         console.error(error);
-        app.innerHTML = '<main class="boot"><h1>Learning Trace could not open</h1><p>The standalone files are missing. Open Learning Trace.command in this folder instead.</p></main>';
+        app.innerHTML = '<main class="boot"><h1>Learning Trace could not open</h1><p>The standalone files are missing or could not be loaded. Try Open Learning Trace.command instead.</p></main>';
       });
     } else {
       import("./app/main.js").catch(error => {

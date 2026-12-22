@@ -4,6 +4,7 @@ import {highlight} from "./editor.js";
 import {moduleCardIcon,moduleCardGlyph,topicIcon,subtopicIcon} from "./curriculum-icons.js";
 import {allTopics as lessons,modules,moduleById,lessonRoute} from "../content/topics.js";
 const topicOf = route => { const id=String(route).split("/")[2]; return lessons.some(l=>l.id===id)?id:null; };
+import {totals,resume} from "./progress.js";
 const codeMarkup = code => String(code || "").split("\n").map(highlight).join("\n");
 
 export function navLinks(active, collapsed = false) {
@@ -30,7 +31,8 @@ export function home(store) {
   const recentNotes=s.recent.filter(r=>r.route.startsWith("notes/"));
   const recentTopics=s.recent.filter(r=>r.route.startsWith("learn/"));
   const next=lessons.find(l=>!s.completedTopics.includes(l.id)) || lessons[0], position=s.position && s.position.startsWith("learn/")?s.position:lessonRoute(next.id)+"/teach";
-  const current=moduleById(next.module), count=current.topics.filter(t=>s.completedTopics.includes(t.id)).length;
+  const back=resume(s), all=totals(s,lessons);
+  const current=moduleById((back?.topic||next).module), count=current.topics.filter(t=>s.completedTopics.includes(t.id)).length;
   return '<div class="home-hero"><div class="hero-copy"><div class="eyebrow"><i class="square"></i> LEARNING TRACE</div>' +
     '<h1>Understand code by<br><em>seeing how it works.</em></h1><p>Predict a program, follow its execution and practise with real Python.</p>' +
     (s.position?'<button type="button" class="btn primary" data-action="choose-module" aria-haspopup="dialog">'+icon("arrow",18)+'Continue Learning</button>':
@@ -38,16 +40,27 @@ export function home(store) {
     '<div class="hero-illustration" aria-label="Example code and execution flow"><div class="illustration-title"><span class="dot"></span> Python · range()</div>' +
     '<pre><span class="tok-keyword">for</span> i <span class="tok-keyword">in</span> <span class="tok-builtin">range</span>(1, 5):\n    <span class="tok-builtin">print</span>(i)</pre>' +
     '<div class="recorded">Recorded output · Pyodide 0.27.7<pre data-recorded-output>'+esc(window.RECORDED_EXAMPLE.output)+'</pre></div></div></div>' +
+    '<section class="course-progress" aria-label="Course progress">' +
+    '<div class="progress-overview"><div class="progress-overview-copy"><span class="eyebrow">YOUR LEARNING JOURNEY</span>' +
+    '<h2>Course progress</h2><p>'+all.done+' of '+all.total+' topics completed</p></div>' +
+    '<div class="progress-total"><strong>'+all.percent+'%</strong><span>completed</span></div></div>' +
+    '<div class="progress-track progress-track-large" role="progressbar" aria-label="Overall course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+all.percent+'"><span style="width:'+all.percent+'%"></span></div>' +
+    '<div class="module-progress-grid">' +
+    modules.map(m=>{const t=totals(s,m.topics);return '<a class="module-progress-card" href="#/learn/'+esc(m.id)+'">' +
+      '<div class="module-progress-top">'+moduleCardIcon(m.id)+'<span class="module-progress-percent">'+t.percent+'%</span></div>' +
+      '<strong>'+esc(m.title)+'</strong><span class="module-progress-count">'+t.done+' of '+t.total+' topics completed</span>' +
+      '<div class="progress-track" role="progressbar" aria-label="'+esc(m.title)+' progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+t.percent+'"><span style="width:'+t.percent+'%"></span></div></a>';}).join("") +
+    '</div></section>' +
     '<div class="home-sections"><section><div class="section-title"><span class="eyebrow">LEARNING PATH</span><h2>Current module</h2></div>' +
     '<a class="module-row" href="#/learn/'+current.id+'">'+moduleCardIcon(current.id)+'<span><strong>'+esc(current.title)+'</strong><small>'+count+' of '+current.topics.length+' topics completed</small></span>'+icon("arrow")+'</a>' +
-    '<div class="suggestion"><span class="eyebrow">SUGGESTED NEXT</span><p class="icon-link">'+topicIcon(next.id,20)+esc(next.title)+'</p><a href="#/'+esc(lessonRoute(next.id)+"/teach")+'">Open activity →</a></div></section>' +
+    '<div class="suggestion"><span class="eyebrow">SUGGESTED NEXT</span><p class="icon-link">'+topicIcon((back?.topic||next).id,20)+esc((back?.topic||next).title)+'</p><a href="#/'+esc(back?.route||lessonRoute(next.id)+"/teach")+'">Open activity →</a></div></section>' +
     '<section><div class="section-title"><span class="eyebrow">YOUR WORKSPACE</span><h2>Recent activity</h2></div>' +
     (recentTopics.length?recentTopics.slice(0,4).map(r=>'<a class="recent-row" href="#/'+esc(r.route)+'">'+(topicOf(r.route)?topicIcon(topicOf(r.route),20):icon("book",18))+esc(r.title)+'</a>').join(""):'<p class="empty-copy">Your visited learning activities will appear here.</p>') +
     '<h3 class="subheading">Recent notes</h3>'+(recentNotes.length?recentNotes.slice(0,4).map(n=>'<a class="recent-row" href="#/'+esc(n.route)+'">'+icon("note",18)+esc(n.title)+'</a>').join(""):'<p class="empty-copy">Open a note to keep it close at hand.</p>')+
     '<a class="text-link" href="#/notes">Browse notes →</a></section></div>';
 }
 // Body of the Home "Continue Learning" dialog. Links reuse the existing module routes.
-export const modulePicker = () => '<p class="muted" data-module-picker>Choose a Python module to continue your learning.</p><div class="lesson-list">' +
+export const modulePicker = (back) => (back?'<p><a class="btn primary" href="#/'+esc(back.route)+'">Resume '+esc(back.topic.title)+' →</a></p>':'')+'<p class="muted" data-module-picker>Choose a Python module to continue your learning.</p><div class="lesson-list">' +
   modules.map(m=>'<a class="module-row" href="#/learn/'+m.id+'">'+moduleCardIcon(m.id)+'<span><strong>'+esc(m.title)+'</strong></span>'+icon("arrow")+'</a>').join("")+'</div>';
 export function notesIndex(store) {
   const {categories,notes}=store.notes(window.LEGACY_NOTES);

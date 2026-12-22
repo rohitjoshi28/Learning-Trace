@@ -11,6 +11,7 @@ const store = browserStore();
 let cleanup = null, route = "", active = "home", editing = null, returnFocus = null;
 let runtimeState = "idle";
 let renderVersion = 0;
+import {reconcile,resume} from "./progress.js";
 let notesRequest;
 window.LEGACY_NOTES = {NotesData:{CATEGORIES:[],NOTES:[]},NoteGuides:{}};
 window.RECORDED_EXAMPLE = {output:""};
@@ -127,7 +128,9 @@ function saveNote(form) {
   const next="notes/"+n.id;
   if (route===next) render(); else location.hash="/"+next;
 }
-async function render() {
+// reason "sync" = another tab saved. Redraw without saving, or the two tabs redraw each other forever.
+async function render(reason) {
+  const synced = reason === "sync";
   const version=++renderVersion;
   cleanup?.(); cleanup=null;
   if (client.pending) client.stop("Navigation stopped the current run.");
@@ -158,7 +161,7 @@ async function render() {
   }
   if((active==="learn" || active==="practice") && !learning) { location.hash="/"+active; return; }
   if(learning?.redirect) { location.hash="/"+learning.redirect; return; }
-  if(learning?.kind==="lesson") store.position(route);
+  if(learning?.kind==="lesson" && !synced) store.position(route);
   root.innerHTML=views.shell(active,store);
   document.body.classList.toggle("collapsed",Boolean(store.state.preferences.collapsed));
   const main=root.querySelector("#main");
@@ -175,14 +178,17 @@ async function render() {
   }
   const title=active==="notes" && parts[1] ? store.notes(window.LEGACY_NOTES).notes.find(n=>n.id===parts[1])?.title :
     learning?.kind==="lesson" ? learning.lesson.title+" · "+(stages.find(s=>s.id===learning.stage)?.title||"") : sections.find(s=>s.id===active).title;
-  store.visit(route,title || "Note");
+  if (!synced) store.visit(route,title || "Note");
   document.title=(title||"Workspace")+" · Learning Trace";
   if (!store.persistent) {
     const warning=document.createElement("p"); warning.className="notice"; warning.textContent="Browser storage is unavailable. Changes will last for this visit only.";
     main.prepend(warning);
   }
-  window.scrollTo(0,0);
+  if (!synced) window.scrollTo(0,0);
 }
+reconcile(store);
+// Another tab saved progress: take it in, so this tab does not overwrite it.
+window.addEventListener("storage",()=>{ store.reload(); if(["","#/","#/home","#/learn"].includes(location.hash) || /^#\/practice(\/module\/|$)/.test(location.hash)) render("sync"); });
 document.querySelector(".skip-link").addEventListener("click", e => {
   e.preventDefault(); document.querySelector("#main")?.focus();
 });
@@ -195,7 +201,7 @@ document.addEventListener("click", e => {
   if (a==="search") search();
   if (a==="settings") settings();
   if (a==="close-dialog") dialog.close();
-  if (a==="choose-module") { dialog.classList.remove("drawer"); dialogContent("What would you like to learn?", views.modulePicker()); }
+  if (a==="choose-module") { dialog.classList.remove("drawer"); dialogContent("What would you like to learn?", views.modulePicker(resume(store.state))); }
   if (a==="collapse") { store.preferences({collapsed:!store.state.preferences.collapsed}); document.body.classList.toggle("collapsed"); }
   if (a==="new-note") noteEditor();
   if (a==="edit-note") noteEditor(store.notes(window.LEGACY_NOTES).notes.find(n=>n.id===route.split("/")[1]));

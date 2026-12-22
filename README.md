@@ -26,7 +26,7 @@ python3 -m http.server 8080 --bind 127.0.0.1
 
 Visit [http://127.0.0.1:8080/](http://127.0.0.1:8080/). If port 8080 is busy, choose another port and use it in the address.
 
-You can also double-click `index.html` to open the site straight from disk. It then runs from the prebuilt files in `standalone/`. After changing anything in `app/`, `content/` or `engine/`, rebuild them with `npm i --no-save esbuild && node tools/build-standalone.mjs`.
+Use the launcher or the local-server command for the current build. Do not open `index.html` directly: direct file access uses a different browser-storage origin and can separate your saved progress from the normal site. The launcher keeps the application on `http://127.0.0.1:8080` and loads the current source modules.
 
 Python loads on demand from jsDelivr using Pyodide 0.27.7. An internet connection is needed on first use.
 
@@ -40,7 +40,7 @@ Python loads on demand from jsDelivr using Pyodide 0.27.7. An internet connectio
 | Implementation | Edit and run Python, check coding tasks and optionally verify predictions. |
 | Quiz | Answer shared questions and receive feedback after submission. |
 | Final Revision | Review concepts, complete a mixed assessment and see suggestions based on recorded attempts. |
-| Practice | Search and filter the shared question bank by topic, difficulty, type and status. |
+| Practice | Browse four module-specific question libraries, narrow by topic, use context-aware Find, and filter by difficulty, type and saved solving status. |
 | Notes | Read, edit, create, import and export notes. Restore a browser backup from Settings. |
 | Playground | Run your own Python with optional input and inspect variables, output and trace events. |
 

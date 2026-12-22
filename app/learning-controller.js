@@ -6,9 +6,19 @@ import * as view from "./learning-views.js";
 import {mountWorkspace} from "./workspace.js";
 import {stages} from "../content/learning.js";
 
+const practiceFilterState=new Map();
+
 export function resolveLearning(parts) {
   if(parts[0]==="practice") {
     if(!parts[1]) return {kind:"library"};
+    if(parts[1]==="module") {
+      const module=moduleById(parts[2]);
+      if(!module) return null;
+      if(parts.length===3) return {kind:"practiceModule",module:module.id,topic:null};
+      const topic=lessonById(parts[3]);
+      return parts.length===4 && topic && moduleForLesson(topic.id)?.id===module.id
+        ? {kind:"practiceModule",module:module.id,topic:topic.id}:null;
+      }
     const q=byId(parts[1]);
     return q && parts.length===2?{kind:"question",q,context:"practice",index:0,total:1}:null;
   }
@@ -42,14 +52,46 @@ export function mountLearning(main,route,{store,client,render}) {
   };
   if(route.kind==="index") main.innerHTML=view.library(store);
   if(route.kind==="module") main.innerHTML=view.moduleView(route.module,store);
-  if(route.kind==="library") {
-    main.innerHTML=view.practiceLibrary(store);
-    const update=()=>{
-      const v=id=>main.querySelector("#practice-"+id).value;
-      main.querySelector("#practice-results").innerHTML=view.practiceResults(store,{search:v("search"),topic:v("topic"),
-        difficulty:v("difficulty"),type:v("type"),status:v("status")});
-    };
-    main.querySelector(".practice-filters").addEventListener("input",update); update();
+  if(route.kind==="library") main.innerHTML=view.practiceLibrary(store);
+  if(route.kind==="practiceModule") main.innerHTML=view.practiceModule(route.module,route.topic,store);
+  if(route.kind==="library" || route.kind==="practiceModule") {
+    const filters=main.querySelector(".practice-filters");
+    if(filters) {
+      const moduleId=filters.dataset.practiceScope, topicId=filters.dataset.practiceTopic||null;
+      const stateKey=moduleId+":"+(topicId||"");
+      const saved=practiceFilterState.get(stateKey);
+      if(saved) {
+        for(const [id,val] of Object.entries(saved)) {
+          const el=main.querySelector("#practice-"+id);
+          if(el) el.value=val;
+        }
+      }
+      const resultsEl=main.querySelector("#practice-results");
+      const suggestionsEl=main.querySelector("#practice-suggestions");
+      const value=id=>main.querySelector("#practice-"+id)?.value||"";
+      const update=()=>{
+        const search=value("search");
+        const current={search,difficulty:value("difficulty"),type:value("type"),status:value("status")};
+        practiceFilterState.set(stateKey,current);
+        if(suggestionsEl) {
+          suggestionsEl.innerHTML=view.practiceSuggestions(store,moduleId,topicId,search);
+          suggestionsEl.hidden=!suggestionsEl.innerHTML || !search.trim();
+        }
+        if(resultsEl) {
+          resultsEl.innerHTML=view.practiceResults(store,{moduleId,topic:topicId,...current});
+        }
+      };
+      filters.addEventListener("input",update);
+      // The search box already updates on "input". Its "change" fires on blur and would replace a suggestion mid-click.
+      filters.addEventListener("change",e=>{ if(e.target.id!=="practice-search") update(); });
+      filters.addEventListener("focusin",e=>{ if(e.target.id==="practice-search") update(); });
+      filters.querySelector("[data-practice-reset]")?.addEventListener("click",()=>{
+        filters.querySelectorAll("input,select").forEach(x=>x.value="");
+        practiceFilterState.delete(stateKey);
+        update();
+      });
+      update();
+    }
   }
   if(route.kind==="question") { main.innerHTML=""; question(route.q,route.context,0,1); }
   if(route.kind==="lesson") {
@@ -66,6 +108,8 @@ export function mountLearning(main,route,{store,client,render}) {
         checkLabel:"Check behaviour",onAttempt:correct=>{
           recordAnswer(store,q,correct,"implementation");
           if(correct) recordSection(store,l.id,"implementation");
+          const nav=main.querySelector(".stage-nav");
+          if(nav) { const t=document.createElement("template"); t.innerHTML=view.header(l.id,"implementation",store); nav.replaceWith(t.content.querySelector(".stage-nav")); }
         }});
     }
     if(stage==="quiz") {
@@ -84,6 +128,7 @@ export function mountLearning(main,route,{store,client,render}) {
       }
     }
   }
+  main.querySelector("[data-step-done]")?.addEventListener("click",()=>store.teachStep(route.lesson.id,route.index));
   const submit=async e=>{
     const f=e.target;
     if(f.id==="implementation-predict" && route.kind==="lesson" && route.stage==="implementation") {
@@ -115,7 +160,12 @@ export function mountLearning(main,route,{store,client,render}) {
     const b=e.target.closest("[data-action]"); if(!b) return;
     if(b.dataset.action==="complete-teach") {
       const l=lessonById(b.dataset.topic);
-      if(l) { recordSection(store,l.id,"teach"); render(); }
+      if(l) {
+        store.teachStep(l.id,l.steps.length-1);
+        const missing=l.steps.findIndex((_,i)=>!store.state.teachSteps[l.id].includes(i));
+        if(missing<0) { recordSection(store,l.id,"teach"); render(); }
+        else location.hash="/"+lessonPath(l.id).replace("#/","")+"/teach/"+missing;
+      }
     }
     if(b.dataset.action==="retry-question") {
       main.querySelector("[data-question-body]").hidden=false;
